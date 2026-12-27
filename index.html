@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>🏝️ Ada İmparatorluğu</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:linear-gradient(180deg,#0b2a4a,#071a30);color:#fff;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:10px}
+h1{text-align:center;margin:14px 0 4px;font-size:34px;text-shadow:0 3px 0 #0006}
+.sub{text-align:center;opacity:.85;margin-bottom:14px}
+.card{background:#ffffff14;border:1px solid #ffffff2a;border-radius:16px;padding:14px;margin:10px 0}
+label{display:block;font-size:13px;opacity:.85;margin:10px 0 4px}
+input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid #fff3;background:#0006;color:#fff;font-size:17px}
+.big{width:100%;padding:16px;border:0;border-radius:14px;font-size:19px;font-weight:800;background:linear-gradient(180deg,#ffd54d,#ff9800);color:#442b00;margin-top:14px}
+.big:active{transform:scale(.98)}
+.ghost{width:100%;padding:13px;border-radius:14px;font-size:16px;font-weight:700;background:#ffffff1c;color:#fff;border:1px solid #fff3;margin-top:10px}
+.colors{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.swatch{width:42px;height:42px;border-radius:50%;border:3px solid transparent}
+.swatch.sel{border-color:#fff;transform:scale(1.12)}
+.logoRow{display:flex;gap:12px;align-items:center;margin-top:6px}
+#logoPrev{width:72px;height:72px;border-radius:16px;background:#0006;border:2px solid #fff4;object-fit:cover}
+.fileBtn{padding:11px 14px;border-radius:12px;background:#ffffff22;border:1px solid #fff3;color:#fff;font-weight:700}
+.how{font-size:14px;line-height:1.55;opacity:.95}
+#game{display:none}
+.topbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;background:#0007;border-radius:14px;padding:8px;position:sticky;top:6px;z-index:5}
+.pill{background:#ffffff1c;border-radius:999px;padding:6px 11px;font-weight:800;font-size:15px;white-space:nowrap}
+.pill small{opacity:.7;font-weight:600}
+#banner{text-align:center;font-weight:800;margin:8px 0;min-height:22px;color:#ffe082}
+#map{display:grid;gap:3px;margin:8px auto;max-width:860px}
+.tile{position:relative;aspect-ratio:1;border-radius:8px;border:2px solid #0005;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,3.4vw,26px);padding:0;color:#fff;overflow:hidden}
+.tile.water{background:linear-gradient(180deg,#1565c0,#0d47a1);cursor:default}
+.tile.plain{background:#7cb342}.tile.forest{background:#2e7d32}.tile.mountain{background:#78909c}
+.tile.desert{background:#e0b84f}.tile.mine{background:#8e6cc8}
+.tile.owned{box-shadow:inset 0 0 0 3px var(--oc)}
+.tile.sel{outline:3px solid #fff;outline-offset:-1px;z-index:2}
+.tile .own{position:absolute;inset:0;opacity:.45;background:var(--oc);pointer-events:none}
+.tile .em{position:relative;z-index:1;text-shadow:0 1px 2px #000}
+.tile .tr{position:absolute;right:1px;bottom:0;font-size:11px;font-weight:900;background:#000a;border-radius:6px;padding:0 4px;z-index:2}
+.flag{position:absolute;top:-2px;left:2px;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:wave 1.6s ease-in-out infinite;transform-origin:bottom left}
+.flag .pole{width:3px;height:16px;background:#5d4037;border-radius:2px}
+.flag img,.flag .defLogo{width:26px;height:26px;border-radius:6px;border:2px solid #fff;object-fit:cover;background:#fff;box-shadow:0 2px 5px #0008}
+@keyframes wave{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.cols{grid-template-columns:1fr}}
+.actBtn{display:block;width:100%;text-align:left;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #fff3;background:#ffffff1c;color:#fff;font-size:15px;font-weight:700}
+.actBtn:disabled{opacity:.4}
+.pcard{display:flex;gap:10px;align-items:center;background:#0006;border-radius:12px;padding:8px;margin:6px 0;border-left:6px solid #888}
+.pcard img,.pcard .defLogo{width:44px;height:44px;border-radius:10px;object-fit:cover;border:2px solid #fff6}
+.defLogo{display:flex;align-items:center;justify-content:center;font-size:22px}
+#log{max-height:180px;overflow:auto;font-size:13.5px;line-height:1.5}
+#log div{padding:2px 0;border-bottom:1px solid #ffffff14}
+.mini{padding:8px 12px;border-radius:10px;border:1px solid #fff3;background:#ffffff1c;color:#fff;font-weight:700}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000d;padding:11px 16px;border-radius:12px;font-weight:700;display:none;z-index:50;max-width:92vw;text-align:center}
+select{padding:11px;border-radius:12px;background:#0008;color:#fff;border:1px solid #fff3;font-size:16px;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="menu">
+    <h1>🏝️ ADA İMPARATORLUĞU</h1>
+    <div class="sub">Tek ortak dünya • Oda yok, direkt başla • Refleks yok, akıl var 🧠</div>
+    <div class="card">
+      <label>👤 Adın</label>
+      <input type="text" id="nick" maxlength="16" placeholder="örn. Enes">
+      <label>🏳️ Ülke Adın</label>
+      <input type="text" id="country" maxlength="20" placeholder="örn. Enes İmparatorluğu">
+      <label>🎨 Ülke Rengin</label>
+      <div class="colors" id="colors"></div>
+      <label>🖼️ Ülke Logon (fotoğraf)</label>
+      <div class="logoRow">
+        <img id="logoPrev" alt="logo">
+        <div>
+          <button class="fileBtn" id="logoBtn" type="button">📷 Galeriden Fotoğraf Seç</button>
+          <div style="font-size:12px;opacity:.75;margin-top:5px">Logo başkentin üstünde bayrak gibi dalgalanır. Seçmezsen kalkan logosu kullanılır.</div>
+        </div>
+      </div>
+      <input type="file" id="logoFile" accept="image/*" hidden>
+      <button class="big" id="joinBtn">🏝️ Dünyaya Katıl</button>
+    </div>
+    <div class="card">
+      <label>🤖 Bilgisayara Karşı (tek başına antrenman)</label>
+      <select id="diff"><option value="0">Kolay</option><option value="1" selected>Orta</option><option value="2">Zor</option></select>
+      <button class="ghost" id="cpuBtn">🤖 Bilgisayara Karşı Başla</button>
+    </div>
+    <div class="card how">
+      <b>Nasıl oynanır?</b><br>
+      1️⃣ Boş bir karaya dokun, başkentin 🏰 kurulsun (çevresi de senin olur).<br>
+      2️⃣ ⚡ Hamle puanın 20 saniyede 1 dolar (en fazla 5). Her eylem 1 puan harcar.<br>
+      3️⃣ Komşu boş toprakları al, çiftlik 🌾 / maden ⛏️ / kışla 🏹 / kale 🛡️ yap, asker eğit ⚔️.<br>
+      4️⃣ Her 30 saniyede gelir gelir. Komşu düşmana saldır, toprağını kap!<br>
+      🏆 Haritanın %60'ını alan imparator olur. Çıksan bile ülken dünyada kalır, geri girince devam edersin.
+    </div>
+  </div>
+
+  <div id="game">
+    <div class="topbar" id="topbar"></div>
+    <div id="banner"></div>
+    <div id="map"></div>
+    <div class="cols">
+      <div class="card"><b id="selTitle">Bir karoya dokun 👆</b><div id="actions"></div></div>
+      <div class="card"><b>👑 Ülkeler</b><div id="players"></div></div>
+    </div>
+    <div class="card"><b>📜 Olaylar</b><div id="log"></div></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin:10px 0">
+      <button class="mini" id="settingsBtn">⚙️ Ülke Ayarları</button>
+      <button class="mini" id="leaveBtn">🏠 Ana Menü</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ============ SABİTLER ============ */
+const W=12,H=9,AP_MAX=5,AP_MS=20000,INCOME_MS=30000;
+const SB_URL='https://kbtueqwrrwdmnnqgslpz.supabase.co';
+const SB_KEY='sb_publishable_3encl9L7VOUJ4KZGj0xORQ_cDJGo2M5';
+const TERRAIN={
+ water:{em:'🌊',name:'Su'},plain:{em:'🌾',name:'Ova',gold:0,food:2,cost:10},
+ forest:{em:'🌲',name:'Orman',gold:1,food:1,cost:12},mountain:{em:'⛰️',name:'Dağ',gold:2,food:0,cost:15,def:10},
+ desert:{em:'🏜️',name:'Çöl',gold:1,food:0,cost:8},mine:{em:'💎',name:'Maden Yatağı',gold:4,food:0,cost:20}};
+const BUILDINGS={
+ farm:{em:'🌾',name:'Çiftlik',cost:30,desc:'+6 🌾 gelir'},
+ mine:{em:'⛏️',name:'Maden',cost:40,desc:'+6 🪙 gelir'},
+ barracks:{em:'🏹',name:'Kışla',cost:40,desc:'her gelirde +3 ⚔️ asker'},
+ fort:{em:'🛡️',name:'Kale',cost:50,desc:'+25 savunma'}};
+const PALETTE=['#2196f3','#f44336','#9c27b0','#ff9800','#4caf50','#00bcd4','#e91e63','#ffc107','#795548','#607d8b'];
+const $=id=>typeof document!=='undefined'?document.getElementById(id):null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function cleanName(s,max){return String(s||'').replace(/[<>&"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,max||16);}
+function slug(s){return cleanName(s,24).toLocaleLowerCase('tr').replace(/[^a-z0-9çğışöü ]/gi,'').replace(/\s+/g,'-')||'oyuncu';}
+function idx(x,y){return y*W+x;} function xy(i){return{x:i%W,y:Math.floor(i/W)};}
+function neighbors(i){const{x,y}=xy(i),r=[];[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nx=x+d[0],ny=y+d[1];if(nx>=0&&ny>=0&&nx<W&&ny<H)r.push(idx(nx,ny));});return r;}
+function toast(m){const t=$('toast');if(!t)return;t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600);}
+
+/* ============ DÜNYA OLUŞTURMA ============ */
+function createWorld(rng){
+ rng=rng||Math.random;
+ let tiles=[],land=0,tries=0;
+ do{
+  tiles=[];land=0;
+  // adalar: rastgele merkezlerden büyüt
+  const h=new Array(W*H).fill(0);
+  for(let c=0;c<7;c++){const cx=rng()*W,cy=rng()*H,r=1.6+rng()*2.4;
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(x-cx,y-cy);h[idx(x,y)]+=Math.max(0,r-d);}}
+  for(let i=0;i<W*H;i++){
+   if(h[i]<0.55){tiles.push({t:'water',owner:null,b:null,troops:0});}
+   else{land++;const r=rng();const t=r<0.34?'plain':r<0.58?'forest':r<0.74?'mountain':r<0.88?'desert':'mine';
+    tiles.push({t,owner:null,b:null,troops:0});}
+  }
+  tries++;
+ }while((land<55||land>92)&&tries<40);
+ return{v:1,tiles,players:{},log:['🌍 Yeni bir dünya doğdu! İlk ülke kurulmayı bekliyor...'],created:Date.now(),lastIncome:Date.now(),champion:null};
+}
+function landTotal(s){return s.tiles.filter(t=>t.t!=='water').length;}
+function ownedTiles(s,pid){const r=[];s.tiles.forEach((t,i)=>{if(t.owner===pid)r.push(i);});return r;}
+function totalTroops(s,pid){return s.tiles.reduce((a,t)=>a+(t.owner===pid?t.troops:0),0);}
+function log(s,m){s.log.unshift(m);if(s.log.length>60)s.log.length=60;}
+function ensurePlayer(s,pid,name,country,color,logo){
+ let p=s.players[pid];
+ if(!p){
+  const used=Object.values(s.players).map(x=>x.color);
+  p=s.players[pid]={id:pid,name:cleanName(name)||'Oyuncu',country:cleanName(country,20)||((cleanName(name)||'Oyuncu')+' Ülkesi'),
+   color:(color&&PALETTE.includes(color))?color:(PALETTE.find(c=>!used.includes(c))||PALETTE[Object.keys(s.players).length%PALETTE.length]),
+   logo:(typeof logo==='string'&&logo.startsWith('data:image/')&&logo.length<90000)?logo:null,
+   gold:60,food:40,ap:AP_MAX,lastAp:Date.now(),capital:-1,joined:Date.now(),online:true};
+  log(s,'🏳️ '+p.country+' ('+p.name+') dünyaya katıldı!');
+ }else{
+  if(name)p.name=cleanName(name)||p.name;
+  if(country)p.country=cleanName(country,20)||p.country;
+  if(color&&PALETTE.includes(color))p.color=color;
+  if(logo!==undefined&&logo!==null)p.logo=(typeof logo==='string'&&logo.startsWith('data:image/')&&logo.length<90000)?logo:null;
+  p.online=true;
+ }
+ return p;
+}
+function hasCapital(s,pid){return s.tiles.some(t=>t.owner===pid&&t.b==='capital');}
+function isAdjacentToOwn(s,pid,i){return neighbors(i).some(n=>s.tiles[n].owner===pid);}
+function defenseOf(s,i){const t=s.tiles[i];let d=t.troops+(TERRAIN[t.t].def||0);
+ if(t.b==='fort')d+=25; if(t.b==='capital')d+=20; return d;}
+
+/* ============ EYLEMLER ============ */
+function applyAction(s,pid,act,rng){
+ rng=rng||Math.random;
+ const p=s.players[pid]; if(!p)return{ok:false,err:'Oyuncu yok'};
+ const spend=()=>{if(p.ap<1)return false;p.ap--;return true;};
+ if(act.k==='found'){
+  const t=s.tiles[act.i]; if(!t||t.t==='water')return{ok:false,err:'Suya başkent kurulamaz 🌊'};
+  if(t.owner)return{ok:false,err:'Burası dolu'};
+  if(hasCapital(s,pid))return{ok:false,err:'Zaten başkentin var 🏰'};
+  t.owner=pid;t.b='capital';t.troops=Math.max(t.troops,15);p.capital=act.i;
+  neighbors(act.i).forEach(n=>{const nt=s.tiles[n];if(nt.t!=='water'&&!nt.owner){nt.owner=pid;nt.troops=Math.max(nt.troops,2);}});
+  log(s,'🏰 '+p.country+' başkentini kurdu!');
+  checkChampion(s);return{ok:true};
+ }
+ if(!hasCapital(s,pid))return{ok:false,err:'Önce başkentini kur 🏰'};
+ if(act.k==='claim'){
+  const t=s.tiles[act.i]; if(!t||t.t==='water')return{ok:false,err:'Su alınamaz 🌊'};
+  if(t.owner)return{ok:false,err:'Burası dolu, saldırmalısın ⚔️'};
+  if(!isAdjacentToOwn(s,pid,act.i))return{ok:false,err:'Sadece komşu toprağı alabilirsin'};
+  const cost=TERRAIN[t.t].cost; if(p.gold<cost)return{ok:false,err:'Altın yetmiyor 🪙 ('+cost+' lazım)'};
+  if(!spend())return{ok:false,err:'Hamle puanın yok ⚡ dolmasını bekle'};
+  p.gold-=cost;t.owner=pid;t.troops=3;
+  log(s,'🗺️ '+p.country+' yeni toprak aldı ('+TERRAIN[t.t].name+').');
+ }else if(act.k==='build'){
+  const t=s.tiles[act.i],b=BUILDINGS[act.b];
+  if(!t||t.owner!==pid)return{ok:false,err:'Kendi toprağına yapabilirsin'};
+  if(t.b)return{ok:false,err:'Burada zaten bina var'};
+  if(!b)return{ok:false,err:'Bina yok'};
+  if(p.gold<b.cost)return{ok:false,err:'Altın yetmiyor 🪙 ('+b.cost+' lazım)'};
+  if(!spend())return{ok:false,err:'Hamle puanın yok ⚡'};
+  p.gold-=b.cost;t.b=act.b;
+  log(s,b.em+' '+p.country+' '+b.name+' yaptı.');
+ }else if(act.k==='train'){
+  const t=s.tiles[act.i]; if(!t||t.owner!==pid)return{ok:false,err:'Kendi toprağında eğit'};
+  if(p.food<10||p.gold<5)return{ok:false,err:'10 🌾 + 5 🪙 lazım'};
+  if(!spend())return{ok:false,err:'Hamle puanın yok ⚡'};
+  p.food-=10;p.gold-=5;
+  const bonus=Object.values(s.tiles).filter(x=>x.owner===pid&&x.b==='barracks').length*2;
+  t.troops+=10+bonus;
+  log(s,'⚔️ '+p.country+' asker eğitti (+'+(10+bonus)+').');
+ }else if(act.k==='attack'){
+  const from=s.tiles[act.from],to=s.tiles[act.to];
+  if(!from||from.owner!==pid)return{ok:false,err:'Kendi toprağından saldır'};
+  if(!to||!to.owner||to.owner===pid)return{ok:false,err:'Düşman toprağı seç'};
+  if(!neighbors(act.from).includes(act.to))return{ok:false,err:'Sadece komşuya saldırabilirsin'};
+  if(from.troops<5)return{ok:false,err:'En az 5 asker lazım ⚔️'};
+  if(!spend())return{ok:false,err:'Hamle puanın yok ⚡'};
+  const defender=s.players[to.owner];
+  const atkPow=from.troops*(0.8+rng()*0.5);
+  const defPow=defenseOf(s,act.to)*(0.8+rng()*0.5);
+  const wasCapital=to.b==='capital';
+  if(atkPow>defPow){
+   const survivors=Math.max(1,Math.round(from.troops-(defPow*0.7)));
+   from.troops=Math.max(0,from.troops-survivors-1);
+   to.owner=pid;to.troops=survivors;
+   if(wasCapital){to.b=null;if(defender){defender.capital=-1;
+     log(s,'💥 '+p.country+', '+(defender?defender.country:'')+' başkentini düşürdü! 🏰');}}
+   else log(s,'⚔️ '+p.country+', '+(defender?defender.country:'düşman')+' toprağını aldı!');
+  }else{
+   const loss=Math.min(from.troops,Math.max(2,Math.round(defPow*0.6)));
+   from.troops-=loss;to.troops=Math.max(0,to.troops-Math.round(atkPow*0.3));
+   log(s,'🛡️ '+(defender?defender.country:'Savunan')+', '+p.country+' saldırısını püskürttü! (-'+loss+' ⚔️)');
+   return{ok:true,won:false};
+  }
+  checkChampion(s);return{ok:true,won:true};
+ }else if(act.k==='profile'){
+  ensurePlayer(s,pid,act.name,act.country,act.color,act.logo);
+  log(s,'⚙️ '+p.country+' ülkesini güncelledi.');
+ }else return{ok:false,err:'Bilinmeyen eylem'};
+ checkChampion(s);return{ok:true};
+}
+function checkChampion(s){
+ const total=landTotal(s);let best=null,bestN=0;
+ Object.keys(s.players).forEach(pid=>{const n=ownedTiles(s,pid).length;if(n>bestN){bestN=n;best=pid;}});
+ if(best&&bestN/total>=0.6){if(s.champion!==best){s.champion=best;
+  log(s,'🏆 '+s.players[best].country+' haritanın %'+Math.round(bestN/total*100)+'ini aldı, İMPARATOR oldu! 👑');}}
+ else s.champion=null;
+}
+/* zaman: AP + gelir */
+function tickWorld(s,now){
+ now=now||Date.now();let changed=false;
+ Object.values(s.players).forEach(p=>{
+  if(p.ap<AP_MAX){const add=Math.floor((now-p.lastAp)/AP_MS);
+   if(add>0){p.ap=Math.min(AP_MAX,p.ap+add);p.lastAp=p.ap>=AP_MAX?now:p.lastAp+add*AP_MS;changed=true;}}
+  else p.lastAp=now;
+ });
+ const cycles=Math.floor((now-s.lastIncome)/INCOME_MS);
+ if(cycles>0){
+  const n=Math.min(cycles,10);s.lastIncome+=cycles*INCOME_MS;changed=true;
+  for(let c=0;c<n;c++)Object.values(s.players).forEach(p=>{
+   if(!hasCapital(s,p.id))return;
+   let g=5,f=5;
+   s.tiles.forEach(t=>{if(t.owner!==p.id)return;g+=TERRAIN[t.t].gold||0;f+=TERRAIN[t.t].food||0;
+    if(t.b==='farm')f+=6; if(t.b==='mine')g+=6; if(t.b==='capital'){g+=5;f+=5;}
+    if(t.b==='barracks')t.troops+=3;});
+   p.gold+=g;p.food=Math.max(0,p.food+f-Math.floor(totalTroops(s,p.id)/25));
+  });
+  if(n>0)log(s,'💰 Gelirler dağıtıldı (her ülke toprağına göre kazandı).');
+ }
+ return changed;
+}
+/* ============ CPU ============ */
+function cpuAct(s,pid,diff,rng){
+ rng=rng||Math.random;const p=s.players[pid];if(!p)return;
+ if(!hasCapital(s,pid)){
+  const empties=s.tiles.map((t,i)=>i).filter(i=>s.tiles[i].t!=='water'&&!s.tiles[i].owner);
+  if(!empties.length)return;
+  empties.sort((a,b)=>neighbors(b).filter(n=>s.tiles[n].t!=='water').length-neighbors(a).filter(n=>s.tiles[n].t!=='water').length);
+  applyAction(s,pid,{k:'found',i:empties[Math.floor(rng()*Math.min(5,empties.length))]},rng);return;
+ }
+ let guard=0;
+ while(p.ap>0&&guard++<8){
+  const own=ownedTiles(s,pid);
+  const frontier=[];own.forEach(i=>neighbors(i).forEach(n=>{if(s.tiles[n].t!=='water'&&!frontier.includes(n))frontier.push(n);}));
+  const empty=frontier.filter(i=>!s.tiles[i].owner).sort((a,b)=>TERRAIN[s.tiles[a].t].cost-TERRAIN[s.tiles[b].t].cost);
+  const enemies=frontier.filter(i=>s.tiles[i].owner&&s.tiles[i].owner!==pid);
+  const myTroops=totalTroops(s,pid);
+  // zayıf düşmana saldır
+  let attacked=false;
+  if(diff>=1||rng()<0.4){
+   for(const e of enemies.sort((a,b)=>defenseOf(s,a)-defenseOf(s,b))){
+    const src=neighbors(e).find(n=>s.tiles[n].owner===pid&&s.tiles[n].troops>defenseOf(s,e)*(diff===2?1.0:1.25)&&s.tiles[n].troops>=8);
+    if(src!==undefined){applyAction(s,pid,{k:'attack',from:src,to:e},rng);attacked=true;break;}
+   }
+  }
+  if(attacked)continue;
+  if(empty.length&&p.gold>=TERRAIN[s.tiles[empty[0]].t].cost&&(myTroops>12||rng()<0.75)){
+   if(applyAction(s,pid,{k:'claim',i:empty[0]},rng).ok)continue;
+  }
+  const noBuild=own.filter(i=>!s.tiles[i].b);
+  if(noBuild.length&&p.gold>=55&&rng()<0.7){
+   const b=p.food<25?'farm':(rng()<0.4?'mine':rng()<0.5?'barracks':'fort');
+   if(applyAction(s,pid,{k:'build',i:noBuild[Math.floor(rng()*noBuild.length)],b},rng).ok)continue;
+  }
+  if(p.food>=10&&p.gold>=5){
+   const capI=s.tiles.findIndex(t=>t.owner===pid&&t.b==='capital');
+   const target=own.sort((a,b)=>s.tiles[b].troops-s.tiles[a].troops)[0];
+   if(applyAction(s,pid,{k:'train',i:capI>=0?capI:target},rng).ok)continue;
+  }
+  break;
+ }
+}
+/* host seçimi: en erken katılan */
+function electHost(members){ // [{id,joinedAt}]
+ if(!members||!members.length)return null;
+ return members.slice().sort((a,b)=>(a.joinedAt-b.joinedAt)||String(a.id).localeCompare(String(b.id)))[0].id;
+}
+
+/* ============ İSTEMCİ ============ */
+let mode=null; // 'world' | 'cpu'
+let state=null,myId=null,sel=-1,channel=null,isHost=false,members=[],joinedAt=Date.now();
+let diff=1,tickTimer=null,saveTimer=null,stateWaitTimer=null,gotState=false;
+let myProfile={name:'',country:'',color:PALETTE[0],logo:null};
+function saveProfile(){try{localStorage.setItem('ada-profile',JSON.stringify(myProfile));}catch(e){}}
+function loadProfile(){try{const p=JSON.parse(localStorage.getItem('ada-profile')||'null');if(p)myProfile=Object.assign(myProfile,p);}catch(e){}}
+function defaultLogoHTML(color,size){return '<div class="defLogo" style="background:'+color+';width:'+(size||44)+'px;height:'+(size||44)+'px">🛡️</div>';}
+function logoHTML(p,size){
+ if(p&&p.logo)return '<img src="'+p.logo+'" alt="logo" style="width:'+(size||44)+'px;height:'+(size||44)+'px">';
+ return defaultLogoHTML(p?p.color:'#888',size);
+}
+function readProfileFromForm(){
+ myProfile.name=cleanName($('nick').value)||'Oyuncu';
+ myProfile.country=cleanName($('country').value,20)||(myProfile.name+' Ülkesi');
+ saveProfile();myId='p_'+slug(myProfile.name);
+}
+function showGame(){$('menu').style.display='none';$('game').style.display='block';}
+function showMenu(){$('game').style.display='none';$('menu').style.display='block';}
+
+/* ---- veritabanı (Supabase REST, tablo yoksa sessizce geç) ---- */
+async function dbLoad(){
+ try{
+  const r=await fetch(SB_URL+'/rest/v1/ada_world?id=eq.1&select=state',{
+   headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});
+  if(!r.ok)return null;
+  const rows=await r.json();
+  return rows&&rows[0]&&rows[0].state?rows[0].state:null;
+ }catch(e){return null;}
+}
+function dbSave(){
+ if(mode!=='world'||!isHost||!state)return;
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(async()=>{
+  try{await fetch(SB_URL+'/rest/v1/ada_world',{
+   method:'POST',
+   headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',
+    Prefer:'resolution=merge-duplicates'},
+   body:JSON.stringify({id:1,state,updated_at:new Date().toISOString()})});}catch(e){}
+ },2000);
+}
+function localSave(){try{localStorage.setItem('ada-world',JSON.stringify(state));}catch(e){}}
+function localLoad(){try{return JSON.parse(localStorage.getItem('ada-world')||'null');}catch(e){return null;}}
+
+/* ---- ortak dünya ---- */
+async function joinWorld(){
+ if(channel){try{await channel.untrack();await channel.unsubscribe();}catch(e){}channel=null;state=null;gotState=false;}
+ readProfileFromForm();mode='world';gotState=false;joinedAt=Date.now();showGame();
+ $('banner').textContent='🌍 Dünyaya bağlanılıyor...';
+ // önce veritabanındaki son durum (host olursam buradan devam)
+ const dbState=await dbLoad();
+ const sb=window.supabase.createClient(SB_URL,SB_KEY);
+ channel=sb.channel('ada-dunya',{config:{presence:{key:myId},broadcast:{self:false}}});
+ channel.on('presence',{event:'sync'},()=>{
+  const pres=channel.presenceState();members=[];
+  Object.keys(pres).forEach(id=>{const m=pres[id][0]||{};members.push({id,joinedAt:m.joinedAt||0,name:m.name});});
+  const wasHost=isHost;isHost=electHost(members)===myId;
+  if(isHost&&!wasHost)becomeHost(dbState);
+  if(state&&isHost){Object.values(state.players).forEach(p=>p.online=members.some(m=>m.id===p.id));}
+  render();
+ });
+ channel.on('broadcast',{event:'msg'},({payload})=>onMsg(payload,dbState));
+ await channel.subscribe(async st=>{
+  if(st==='SUBSCRIBED'){
+   await channel.track({name:myProfile.name,joinedAt});
+   send({k:'req',from:myId,name:myProfile.name,country:myProfile.country,color:myProfile.color,logo:myProfile.logo});
+   // kimse durum göndermezse ve en erken bensem host olurum
+   stateWaitTimer=setTimeout(()=>{if(!gotState&&electHost(members)===myId)becomeHost(dbState);},2500);
+  }
+ });
+ startTick();
+}
+function becomeHost(dbState){
+ if(!state){
+  state=dbState||localLoad()||createWorld();
+ }
+ gotState=true;
+ ensurePlayer(state,myId,myProfile.name,myProfile.country,myProfile.color,myProfile.logo);
+ tickWorld(state);broadcastState();localSave();dbSave();render();
+}
+function send(m){if(channel)channel.send({type:'broadcast',event:'msg',payload:m});}
+function broadcastState(){send({k:'state',from:myId,state});}
+function onMsg(m,dbState){
+ if(!m||m.from===myId)return;
+ if(m.k==='req'&&isHost&&state){ensurePlayer(state,m.from,m.name,m.country,m.color,m.logo);broadcastState();}
+ else if(m.k==='state'&&m.state){
+  // hosttan gelen durum her zaman geçerli
+  if(electHost(members)===m.from||!gotState){state=m.state;gotState=true;clearTimeout(stateWaitTimer);render();}
+ }
+ else if(m.k==='act'&&isHost&&state){
+  ensurePlayer(state,m.from,m.name,m.country,m.color,m.logo);
+  const r=applyAction(state,m.from,m.act);
+  if(!r.ok)send({k:'err',to:m.from,err:r.err});
+  broadcastState();localSave();dbSave();render();
+ }
+ else if(m.k==='err'&&m.to===myId)toast(m.err);
+}
+function doAction(act){
+ if(mode==='cpu'){
+  const r=applyAction(state,myId,act);
+  if(!r.ok)toast(r.err);render();return;
+ }
+ if(isHost){
+  const r=applyAction(state,myId,act);
+  if(!r.ok)toast(r.err);
+  broadcastState();localSave();dbSave();render();
+ }else{
+  send({k:'act',from:myId,name:myProfile.name,country:myProfile.country,color:myProfile.color,logo:myProfile.logo,act});
+ }
+}
+/* ---- CPU modu ---- */
+function startCpu(){
+ readProfileFromForm();mode='cpu';diff=parseInt($('diff').value,10)||0;
+ state=createWorld();gotState=true;isHost=true;
+ ensurePlayer(state,myId,myProfile.name,myProfile.country,myProfile.color,myProfile.logo);
+ const cpus=[['cpu1','🤖 Robotistan','#f44336'],['cpu2','🤖 Demir Krallığı','#9c27b0']];
+ cpus.slice(0,diff===0?1:2).forEach(c=>{ensurePlayer(state,c[0],c[1],c[1],c[2],null);cpuAct(state,c[0],diff);});
+ showGame();sel=-1;render();startTick();
+ toast('Boş bir karaya dokun, başkentin kurulsun 🏰');
+}
+function startTick(){
+ clearInterval(tickTimer);
+ tickTimer=setInterval(()=>{
+  if(!state)return;
+  if(mode==='cpu'){
+   const changed=tickWorld(state);
+   Object.keys(state.players).filter(id=>id!==myId).forEach(id=>{
+    if(state.players[id].ap>0&&Math.random()<0.55)cpuAct(state,id,diff);});
+   render();
+  }else if(mode==='world'&&isHost){
+   if(tickWorld(state)){broadcastState();localSave();dbSave();}
+   render();
+  }else render();
+ },1000);
+}
+/* ---- çizim ---- */
+function render(){
+ if(!state||!$('game')||$('game').style.display==='none')return;
+ const me=state.players[myId];
+ const apNext=me&&me.ap<AP_MAX?Math.max(0,Math.ceil((me.lastAp+AP_MS-Date.now())/1000)):0;
+ $('topbar').innerHTML=
+  '<span class="pill">🪙 '+(me?me.gold:0)+'</span>'+
+  '<span class="pill">🌾 '+(me?me.food:0)+'</span>'+
+  '<span class="pill">⚔️ '+totalTroops(state,myId)+'</span>'+
+  '<span class="pill">⚡ '+(me?me.ap:0)+'/'+AP_MAX+(apNext?' <small>(+1: '+apNext+'sn)</small>':'')+'</span>'+
+  '<span class="pill">🗺️ '+ownedTiles(state,myId).length+' toprak</span>'+
+  (mode==='world'?'<span class="pill">'+(isHost?'👑 Dünya sahibi':'🌍 Ortak dünya')+' • '+members.length+' çevrimiçi</span>':'<span class="pill">🤖 CPU</span>');
+ const champ=state.champion?state.players[state.champion]:null;
+ $('banner').textContent=champ?('🏆 '+champ.country+' İMPARATOR! 👑'):
+  (me&&!hasCapital(state,myId)?'🏰 Boş bir karaya dokun, başkentin kurulsun!':'');
+ const map=$('map');map.style.gridTemplateColumns='repeat('+W+',1fr)';
+ map.innerHTML=state.tiles.map((t,i)=>{
+  const owner=t.owner?state.players[t.owner]:null;
+  const em=t.b==='capital'?'🏰':t.b?BUILDINGS[t.b].em:TERRAIN[t.t].em;
+  const flag=(t.b==='capital'&&owner)?'<span class="flag">'+(owner.logo?'<img src="'+owner.logo+'" alt="">':defaultLogoHTML(owner.color,26))+'<span class="pole"></span></span>':'';
+  return '<button class="tile '+t.t+(owner?' owned':'')+(sel===i?' sel':'')+'" data-i="'+i+'" '+
+   (owner?'style="--oc:'+owner.color+'"':'')+'>'+
+   (owner?'<span class="own"></span>':'')+flag+'<span class="em">'+em+'</span>'+
+   (t.troops>0&&t.t!=='water'?'<span class="tr">⚔️'+t.troops+'</span>':'')+'</button>';
+ }).join('');
+ map.querySelectorAll('.tile').forEach(el=>el.onclick=()=>{sel=parseInt(el.dataset.i,10);render();});
+ renderActions();renderPlayers();
+ $('log').innerHTML=state.log.map(l=>'<div>'+l.replace(/</g,'&lt;')+'</div>').join('');
+}
+function renderPlayers(){
+ const total=landTotal(state);
+ const list=Object.values(state.players).sort((a,b)=>ownedTiles(state,b.id).length-ownedTiles(state,a.id).length);
+ $('players').innerHTML=list.map(p=>{
+  const n=ownedTiles(state,p.id).length;
+  return '<div class="pcard" style="border-left-color:'+p.color+'">'+logoHTML(p,44)+
+   '<div><b>'+p.country.replace(/</g,'&lt;')+'</b> '+(p.id===myId?'(Sen)':'')+(p.online?' 🟢':' ⚪')+'<br>'+
+   '<small>'+p.name.replace(/</g,'&lt;')+' • 🗺️ '+n+' (%'+Math.round(n/total*100)+') • ⚔️ '+totalTroops(state,p.id)+
+   (hasCapital(state,p.id)?' • 🏰':' • 💥 başkentsiz')+'</small></div></div>';
+ }).join('')||'<small>Henüz ülke yok</small>';
+}
+function renderActions(){
+ const box=$('actions'),title=$('selTitle');
+ if(sel<0||!state){title.textContent='Bir karoya dokun 👆';box.innerHTML='';return;}
+ const t=state.tiles[sel],me=state.players[myId];
+ const owner=t.owner?state.players[t.owner]:null;
+ title.textContent=TERRAIN[t.t].em+' '+TERRAIN[t.t].name+(t.b==='capital'?' • 🏰 Başkent':t.b?' • '+BUILDINGS[t.b].em+' '+BUILDINGS[t.b].name:'')+
+  (owner?' • '+owner.country:' • Boş')+(t.troops?' • ⚔️'+t.troops+' (savunma '+defenseOf(state,sel)+')':'');
+ const btns=[];
+ const add=(label,act,dis)=>btns.push({label,act,dis});
+ if(me&&!hasCapital(state,myId)&&t.t!=='water'&&!t.owner)
+  add('🏰 Başkentimi Buraya Kur (çevresi de benim olur)',{k:'found',i:sel});
+ else if(t.t!=='water'&&!t.owner&&isAdjacentToOwn(state,myId,sel))
+  add('🗺️ Toprağı Al ('+TERRAIN[t.t].cost+' 🪙, 1 ⚡)',{k:'claim',i:sel},!me||me.gold<TERRAIN[t.t].cost||me.ap<1);
+ else if(t.owner===myId){
+  if(!t.b)Object.keys(BUILDINGS).forEach(b=>{const B=BUILDINGS[b];
+   add(B.em+' '+B.name+' Yap ('+B.cost+' 🪙, 1 ⚡) — '+B.desc,{k:'build',i:sel,b},!me||me.gold<B.cost||me.ap<1);});
+  add('⚔️ Asker Eğit (10 🌾 + 5 🪙, 1 ⚡)',{k:'train',i:sel},!me||me.food<10||me.gold<5||me.ap<1);
+ }else if(t.owner&&t.owner!==myId){
+  const src=neighbors(sel).filter(n=>state.tiles[n].owner===myId).sort((a,b)=>state.tiles[b].troops-state.tiles[a].troops)[0];
+  if(src!==undefined)add('⚔️ Saldır! (askerin: '+state.tiles[src].troops+', savunma: '+defenseOf(state,sel)+', 1 ⚡)',
+   {k:'attack',from:src,to:sel},!me||me.ap<1||state.tiles[src].troops<5);
+  else btns.push({label:'Saldırmak için komşu toprağın olmalı',dis:true});
+ }
+ box.innerHTML=btns.length?'':'<small>Burada yapacak bir şey yok. Komşu topraklara bak 👀</small>';
+ btns.forEach(b=>{
+  const el=document.createElement('button');el.className='actBtn';el.textContent=b.label;el.disabled=!!b.dis;
+  el.onclick=()=>doAction(b.act);box.appendChild(el);
+ });
+}
+/* ---- logo fotoğrafı: 96x96 küçült ---- */
+function handleLogoFile(file){
+ if(!file)return;
+ const img=new Image();const url=URL.createObjectURL(file);
+ img.onload=()=>{
+  const c=document.createElement('canvas');c.width=96;c.height=96;
+  const g=c.getContext('2d');const s=Math.min(img.width,img.height);
+  g.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,96,96);
+  let data=c.toDataURL('image/webp',0.82);
+  if(data.length>45000)data=c.toDataURL('image/jpeg',0.75);
+  myProfile.logo=data;saveProfile();updateLogoPrev();URL.revokeObjectURL(url);
+  toast('Logo hazır 🖼️ Başkentinde dalgalanacak!');
+ };
+ img.src=url;
+}
+function updateLogoPrev(){
+ const el=$('logoPrev');if(!el)return;
+ el.src=myProfile.logo||('data:image/svg+xml;utf8,'+encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" rx="16" fill="'+myProfile.color+'"/><text x="48" y="64" font-size="44" text-anchor="middle">🛡️</text></svg>'));
+}
+/* ---- başlat ---- */
+function init(){
+ if(!$('joinBtn'))return;
+ loadProfile();
+ $('nick').value=myProfile.name||'';$('country').value=myProfile.country||'';
+ const colors=$('colors');
+ PALETTE.forEach(c=>{
+  const b=document.createElement('button');b.className='swatch'+(myProfile.color===c?' sel':'');
+  b.style.background=c;b.type='button';
+  b.onclick=()=>{myProfile.color=c;saveProfile();
+   colors.querySelectorAll('.swatch').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');updateLogoPrev();};
+  colors.appendChild(b);
+ });
+ updateLogoPrev();
+ $('logoBtn').onclick=()=>$('logoFile').click();
+ $('logoFile').onchange=e=>handleLogoFile(e.target.files[0]);
+ $('joinBtn').onclick=joinWorld;
+ $('cpuBtn').onclick=startCpu;
+ $('leaveBtn').onclick=async()=>{
+  clearInterval(tickTimer);
+  if(channel){try{await channel.untrack();await channel.unsubscribe();}catch(e){}channel=null;}
+  mode=null;state=null;sel=-1;showMenu();
+ };
+ $('settingsBtn').onclick=()=>{
+  showMenu();
+  toast('Adı/ülkeyi/logoyu değiştir, tekrar "Dünyaya Katıl"a bas ⚙️');
+  // tekrar katılınca profil güncellenir (aynı isim = aynı ülke)
+ };
+}
+if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('joinBtn'))init();
+const ADA={W,H,createWorld,applyAction,tickWorld,cpuAct,electHost,ensurePlayer,hasCapital,
+ ownedTiles,totalTroops,defenseOf,landTotal,TERRAIN,BUILDINGS,PALETTE};
+if(typeof window!=='undefined')window.ADA=ADA;
+if(typeof module!=='undefined')module.exports=ADA;
+</script>
+</body>
+</html>
