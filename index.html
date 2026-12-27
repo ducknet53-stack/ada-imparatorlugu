@@ -72,6 +72,33 @@ h1 .ic{width:34px;height:34px;vertical-align:-4px}
 select{padding:11px;border-radius:12px;background:#0008;color:#fff;border:1px solid #fff3;font-size:16px;width:100%}
 .statGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
 .statGrid div{background:#0006;border-radius:10px;padding:8px;font-size:13.5px}
+input[type=number]{width:100%;padding:11px;border-radius:12px;border:1px solid #8d6e63;background:#fff8e1;color:#4e342e;font-size:16px}
+.treatyBtn{padding:8px 12px;border-radius:10px;border:1px solid #ffe08288;background:#6d4c41;color:#ffe082;font-weight:800;margin-top:6px}
+.treatyBadge{display:inline-block;background:#4e342e;color:#ffe082;border:1px solid #ffe08266;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:800;margin:4px 4px 0 0}
+.breakBtn{padding:2px 8px;border-radius:999px;border:1px solid #ff8a80;background:#7f1d1d;color:#fff;font-size:12px;font-weight:800;margin-left:2px}
+#treatyToast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;background:linear-gradient(180deg,#f5e6c4,#e8d5a8);color:#4e342e;border:2px solid #8d6e63;border-radius:14px;padding:12px 16px;font-weight:800;box-shadow:0 10px 30px #000a;display:none;align-items:center;gap:12px;max-width:94vw}
+#treatyToast button{background:#6d4c41;color:#ffe082;border:0;border-radius:10px;padding:9px 16px;font-weight:900}
+#treatyModal{position:fixed;inset:0;background:#000b;z-index:70;display:none;align-items:center;justify-content:center;padding:14px}
+.parchment{background:radial-gradient(circle at 30% 20%,#fdf3d8,#f0dcb0 55%,#e2c98f);color:#4e342e;border:3px solid #8d6e63;border-radius:8px 22px 10px 26px;box-shadow:0 18px 50px #000c,inset 0 0 60px #b0894555;padding:24px 26px;max-width:520px;width:100%;font-family:Georgia,'Palatino Linotype','Times New Roman',serif;position:relative;max-height:92vh;overflow:auto}
+.parchment h2{text-align:center;margin:2px 0 4px;letter-spacing:2px;font-variant:small-caps}
+.parchment .sub2{text-align:center;font-style:italic;opacity:.8;margin-bottom:12px}
+.parchment label{color:#5d4037;font-weight:700;opacity:1}
+.parchment select{background:#fff8e1;color:#4e342e;border:1px solid #8d6e63}
+.parchment .terms{background:#ffffff55;border:1px dashed #8d6e63;border-radius:10px;padding:12px;line-height:1.65;font-size:15.5px}
+.parchment .sign{font-family:'Segoe Script','Brush Script MT',cursive;font-size:24px;text-align:right;margin-top:8px}
+.seal{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e53935,#8e1414);color:#ffd54d;display:flex;align-items:center;justify-content:center;margin:12px auto 2px;box-shadow:0 4px 10px #0007,inset 0 0 0 4px #ffffff33;font-size:28px}
+.seal .ic{width:30px;height:30px}
+.treatyActions{display:flex;gap:10px;margin-top:16px}
+.treatyActions button{flex:1;padding:14px;border:0;border-radius:12px;font-size:17px;font-weight:900;color:#fff}
+.btnAccept{background:linear-gradient(180deg,#43a047,#2e7d32)}
+.btnReject{background:linear-gradient(180deg,#e53935,#b71c1c)}
+.btnSend{background:linear-gradient(180deg,#8d6e63,#5d4037)}
+.btnCancel{background:#9e9e9e}
+.moveBox{background:#0006;border:1px solid #ffffff2a;border-radius:12px;padding:10px;margin:8px 0}
+.moveBox select{margin:4px 0}
+.moveQuick{display:flex;gap:6px;margin:6px 0}
+.moveQuick button{flex:1;padding:9px;border-radius:10px;border:1px solid #fff3;background:#ffffff1c;color:#fff;font-weight:800}
+input[type=range]{width:100%;accent-color:#ffb300}
 </style>
 </head>
 <body>
@@ -109,7 +136,9 @@ select{padding:11px;border-radius:12px;background:#0008;color:#fff;border:1px so
       <b>3.</b> Her 30 saniyede altın, yiyecek ve petrol geliri gelir. Petrol ülkeleri (Suudi Arabistan, Rusya, ABD, Irak, İran, Venezuela, Kanada gibi) petrol verir; maden ülkeleri altın, tarım ülkeleri yiyecek kazandırır.<br>
       <b>4.</b> Ülkelerine çiftlik, maden, petrol kuyusu (sadece petrol ülkesine), kışla ve kale yap. Askeri başkentte veya kışlada eğit.<br>
       <b>5.</b> Komşu düşman ülkeye savaş aç: asker sayısı, tank desteği (petrol), kale, başkent ve arazi savunması sonucu belirler. Başkenti düşen ülke yıkılır, toprakları boşa çıkar.<br>
-      <b>6.</b> Hamle puanın 20 saniyede 1 dolar (en fazla 5). Haritayı sürükleyerek kaydır, iki parmakla veya + / − düğmeleriyle yakınlaştır.<br>
+      <b>6.</b> Ülkeler listesinden <b>Antlaşma Gönder</b> ile barış, ittifak veya ticaret antlaşması teklif et. Karşı taraf kabul ederse antlaşma yürürlüğe girer; barış ve ittifakta birbirinize saldıramazsınız, ticarette iki taraf da +%10 altın geliri alır, ittifakta müttefikin ülkesine asker gönderebilirsin.<br>
+      <b>7.</b> Kendi ülkene dokunup <b>Asker Gönder</b> ile başka ülkenden garnizon taşıyabilir, başkentine asker yığabilirsin (1 hamle puanı).<br>
+      <b>8.</b> Hamle puanın 20 saniyede 1 dolar (en fazla 5). Haritayı sürükleyerek kaydır, iki parmakla veya + / − düğmeleriyle yakınlaştır.<br>
       <i data-lucide="trophy" class="ic">Kupa</i> Dünyanın %40'ını alan imparator olur. Çıksan bile ülken dünyada kalır, aynı isimle geri girince devam edersin.<br><br>
       <b><i data-lucide="wallet" class="ic"></i> Maliyetler</b><br>
       Başkent: <b>ücretsiz</b> • Boş ülke: büyüklüğüne ve gelirine göre altın (ülkeye dokununca yazar) • Donanma geçişi: +45 altın ve 4 petrol<br>
@@ -148,12 +177,18 @@ select{padding:11px;border-radius:12px;background:#0008;color:#fff;border:1px so
   </div>
 </div>
 <div id="toast"></div>
+<div id="treatyToast"></div>
+<div id="treatyModal"><div class="parchment" id="treatyPaper"></div></div>
 
 <script>
 'use strict';
 /* ================= SABİTLER ================= */
 const AP_MAX=5,AP_MS=20000,INCOME_MS=30000,TANK_OIL=8,NAVY_GOLD=45,NAVY_OIL=4,SEA_ATTACK_OIL=4;
 const STATE_VERSION=3,CHAMPION_SHARE=0.40;
+const TREATY_TYPES={peace:{name:'Barış Antlaşması',ic:'shield',desc:'Süre boyunca iki ülke birbirine saldıramaz.'},
+ alliance:{name:'İttifak Antlaşması',ic:'users',desc:'İki ülke birbirine saldıramaz ve birbirinin ülkesine savunma askeri gönderebilir.'},
+ trade:{name:'Ticaret Antlaşması',ic:'coins',desc:'İki ülke de +%10 altın geliri alır.'}};
+const TREATY_DURS=[10,30,60];
 const SB_URL='https://kbtueqwrrwdmnnqgslpz.supabase.co';
 const SB_KEY='sb_publishable_3encl9L7VOUJ4KZGj0xORQ_cDJGo2M5';
 const MAP_URL='https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
@@ -271,7 +306,7 @@ function regionName(id){const m=meta(id);return m?m.tr:id;}
 /* ================= DÜNYA DURUMU ================= */
 function createWorld(){
  return{v:STATE_VERSION,map:'world',regions:{},players:{},
-  log:['Yeni dünya haritası açıldı. İlk ülke başkentini kurmayı bekliyor.'],
+  log:['Yeni dünya haritası açıldı. İlk ülke başkentini kurmayı bekliyor.'],treaties:[],offers:[],
   created:Date.now(),lastIncome:Date.now(),champion:null,lastWar:null};
 }
 function regionState(s,id){
@@ -314,6 +349,14 @@ function normalizeState(s){
   const cap=Object.keys(s.regions).find(id=>s.regions[id].owner===p.id&&s.regions[id].capital);
   p.capital=cap||null;
  });
+ const nowN=Date.now();
+ s.treaties=(Array.isArray(s.treaties)?s.treaties:[]).filter(t=>t&&s.players[t.a]&&s.players[t.b]&&t.a!==t.b&&
+  TREATY_TYPES[t.type]&&typeof t.until==='number'&&t.until>nowN)
+  .map(t=>({id:String(t.id||('t'+Math.random().toString(36).slice(2,9))),a:t.a,b:t.b,type:t.type,until:t.until}));
+ s.offers=(Array.isArray(s.offers)?s.offers:[]).filter(o=>o&&s.players[o.from]&&s.players[o.to]&&o.from!==o.to&&
+  TREATY_TYPES[o.type])
+  .map(o=>({id:String(o.id||('o'+Math.random().toString(36).slice(2,9))),from:o.from,to:o.to,type:o.type,
+   durMin:TREATY_DURS.includes(o.durMin)?o.durMin:30,gift:Math.max(0,Math.round(Number(o.gift)||0)),at:o.at||nowN}));
  return s;
 }
 function ownedRegions(s,pid){return Object.keys(s.regions).filter(id=>s.regions[id].owner===pid);}
@@ -388,6 +431,26 @@ function checkChampion(s){
  }else s.champion=null;
 }
 
+/* ================= ANTLAŞMALAR ================= */
+function treatyBetween(s,a,b,type){
+ return (s.treaties||[]).find(t=>t.until>Date.now()&&(!type||t.type===type)&&
+  ((t.a===a&&t.b===b)||(t.a===b&&t.b===a)))||null;
+}
+function noAttackTreaty(s,a,b){return treatyBetween(s,a,b,'peace')||treatyBetween(s,a,b,'alliance');}
+function isAlly(s,a,b){return !!treatyBetween(s,a,b,'alliance');}
+function hasTrade(s,pid){return (s.treaties||[]).some(t=>t.type==='trade'&&t.until>Date.now()&&(t.a===pid||t.b===pid));}
+function expireTreaties(s,now){
+ now=now||Date.now();let changed=false;
+ (s.treaties||[]).slice().forEach(t=>{
+  if(t.until<=now){
+   s.treaties=s.treaties.filter(x=>x!==t);changed=true;
+   const A=s.players[t.a],B=s.players[t.b];
+   if(A&&B)log(s,A.country+' ile '+B.country+' arasındaki '+TREATY_TYPES[t.type].name.toLowerCase()+' süresi doldu, antlaşma bitti.');
+  }
+ });
+ return changed;
+}
+
 /* ================= EYLEMLER ================= */
 function applyAction(s,pid,act,rng){
  rng=rng||Math.random;
@@ -440,10 +503,62 @@ function applyAction(s,pid,act,rng){
   const bonus=ownedRegions(s,pid).filter(id=>s.regions[id].b==='barracks').length*2;
   r.troops+=12+bonus;
   log(s,p.country+', '+m.tr+' ülkesinde asker eğitti (+'+(12+bonus)+').');
+ }else if(act.k==='treatyOffer'){
+  const to=s.players[act.to];
+  if(!to||act.to===pid)return{ok:false,err:'Antlaşma gönderilecek ülke bulunamadı'};
+  if(!TREATY_TYPES[act.type])return{ok:false,err:'Antlaşma türü seç'};
+  const durMin=TREATY_DURS.includes(act.durMin)?act.durMin:30;
+  const gift=Math.max(0,Math.round(Number(act.gift)||0));
+  if(gift>p.gold)return{ok:false,err:'Hediye için altın yetmiyor ('+gift+' lazım)'};
+  if(treatyBetween(s,pid,act.to,act.type))return{ok:false,err:'Bu ülkeyle zaten bu antlaşma yürürlükte'};
+  s.offers=s.offers||[];
+  if(s.offers.some(o=>o.from===pid&&o.to===act.to))return{ok:false,err:'Bu ülkeye bekleyen bir antlaşma teklifin zaten var'};
+  p.gold-=gift; /* hediye kabul edilene kadar emanette */
+  s.offers.push({id:'o'+Date.now().toString(36)+Math.floor(rng()*9999),from:pid,to:act.to,type:act.type,durMin,gift,at:Date.now()});
+  log(s,p.country+', '+to.country+' ülkesine '+TREATY_TYPES[act.type].name.toLowerCase()+' teklif etti.');
+ }else if(act.k==='treatyRespond'){
+  s.offers=s.offers||[];
+  const o=s.offers.find(x=>x.id===act.id);
+  if(!o||o.to!==pid)return{ok:false,err:'Antlaşma teklifi bulunamadı'};
+  const from=s.players[o.from];
+  s.offers=s.offers.filter(x=>x!==o);
+  if(act.accept){
+   s.treaties=s.treaties||[];
+   if(treatyBetween(s,o.from,pid,o.type)){if(from)from.gold+=o.gift;return{ok:false,err:'Bu antlaşma zaten yürürlükte, hediye iade edildi'};}
+   s.treaties.push({id:'t'+Date.now().toString(36)+Math.floor(rng()*9999),a:o.from,b:pid,type:o.type,until:Date.now()+o.durMin*60000});
+   p.gold+=o.gift;
+   log(s,p.country+', '+(from?from.country:'bir ülke')+' ile '+TREATY_TYPES[o.type].name.toLowerCase()+' imzaladı ('+o.durMin+' dakika'+(o.gift?', '+o.gift+' altın hediye':'')+').');
+  }else{
+   if(from)from.gold+=o.gift;
+   log(s,p.country+', '+(from?from.country:'bir ülke')+' antlaşma teklifini reddetti.');
+  }
+ }else if(act.k==='treatyBreak'){
+  s.treaties=s.treaties||[];
+  const t=s.treaties.find(x=>x.id===act.id);
+  if(!t||(t.a!==pid&&t.b!==pid))return{ok:false,err:'Antlaşma bulunamadı'};
+  const other=s.players[t.a===pid?t.b:t.a];
+  s.treaties=s.treaties.filter(x=>x!==t);
+  log(s,p.country+', '+(other?other.country:'bir ülke')+' ile olan '+TREATY_TYPES[t.type].name.toLowerCase()+'nı BOZDU.');
+ }else if(act.k==='moveTroops'){
+  const fromR=s.regions[act.from],toR=s.regions[act.to];
+  if(!fromR||fromR.owner!==pid)return{ok:false,err:'Asker kendi ülkenden gönderilir'};
+  if(!toR||!toR.owner)return{ok:false,err:'Hedef ülke boş olamaz'};
+  if(toR.owner!==pid&&!isAlly(s,pid,toR.owner))return{ok:false,err:'Asker sadece kendi ülkene veya ittifak müttefikine gönderilir'};
+  if(act.from===act.to)return{ok:false,err:'Kaynak ve hedef aynı olamaz'};
+  const amount=Math.floor(Number(act.amount)||0);
+  if(amount<1)return{ok:false,err:'Gönderilecek asker sayısı seç'};
+  if(amount>(fromR.troops||0))return{ok:false,err:regionName(act.from)+' ülkesinde sadece '+(fromR.troops||0)+' asker var'};
+  if(!spend())return{ok:false,err:'Hamle puanın yok'};
+  fromR.troops-=amount;toR.troops=(toR.troops||0)+amount;
+  const allyNote=toR.owner!==pid?' (müttefik yardımı)':'';
+  log(s,p.country+', '+regionName(act.from)+' ülkesinden '+regionName(act.to)+' ülkesine '+amount+' asker gönderdi'+allyNote+'.');
  }else if(act.k==='attack'){
   const m=meta(act.id);if(!m)return{ok:false,err:'Ülke bulunamadı'};
   const to=regionState(s,act.id);
   if(!to.owner||to.owner===pid)return{ok:false,err:'Düşman ülkesi seç'};
+  const blockT=noAttackTreaty(s,pid,to.owner);
+  if(blockT)return{ok:false,err:'Antlaşma var: '+(s.players[to.owner]?s.players[to.owner].country:'bu ülke')+
+   ' ile '+TREATY_TYPES[blockT.type].name.toLowerCase()+' yürürlükte, saldıramazsın'};
   const reach=reachInfo(s,pid,act.id);
   if(!reach)return{ok:false,err:'Sadece komşu ülkeye veya donanmayla ulaşılan kıyı ülkesine saldırabilirsin'};
   const from=s.regions[reach.from];
@@ -485,7 +600,7 @@ function applyAction(s,pid,act,rng){
  checkChampion(s);return{ok:true};
 }
 function tickWorld(s,now){
- now=now||Date.now();let changed=false;
+ now=now||Date.now();let changed=expireTreaties(s,now);
  Object.values(s.players).forEach(p=>{
   if(p.ap<AP_MAX){const add=Math.floor((now-p.lastAp)/AP_MS);
    if(add>0){p.ap=Math.min(AP_MAX,p.ap+add);p.lastAp=p.ap>=AP_MAX?now:p.lastAp+add*AP_MS;changed=true;}}
@@ -501,6 +616,7 @@ function tickWorld(s,now){
     const inc=regionIncome(s,id);g+=inc.gold;f+=inc.food;o+=inc.oil;
     if(s.regions[id].b==='barracks')s.regions[id].troops+=3;
    });
+   if(hasTrade(s,p.id))g=Math.round(g*1.10);
    p.gold+=g;p.oil=(p.oil||0)+o;
    p.food=Math.max(0,p.food+f-Math.floor(totalTroops(s,p.id)/30));
   });
@@ -520,6 +636,20 @@ function cpuAct(s,pid,diff,rng){
   applyAction(s,pid,{k:'found',id:empties[Math.floor(rng()*Math.min(12,empties.length))].id},rng);
   return;
  }
+ /* CPU antlaşma tekliflerine cevap verir */
+ (s.offers||[]).slice().filter(o=>o.to===pid).forEach(o=>{
+  const senderTroops=totalTroops(s,o.from),myTroops=totalTroops(s,pid);
+  const accept=o.type==='trade'||o.gift>=50||senderTroops>myTroops*0.8||rng()<0.35;
+  applyAction(s,pid,{k:'treatyRespond',id:o.id,accept},rng);
+ });
+ /* CPU bazen zayıfken barış teklif eder */
+ if(rng()<0.06){
+  const others=Object.keys(s.players).filter(id=>id!==pid&&hasCapital(s,id)&&!noAttackTreaty(s,pid,id)&&
+   !(s.offers||[]).some(o=>o.from===pid&&o.to===id));
+  const stronger=others.filter(id=>totalTroops(s,id)>totalTroops(s,pid));
+  const target=(stronger.length?stronger:others)[0];
+  if(target)applyAction(s,pid,{k:'treatyOffer',to:target,type:rng()<0.5?'peace':'trade',durMin:30,gift:0},rng);
+ }
  let guard=0;
  while(p.ap>0&&guard++<8){
   const own=ownedRegions(s,pid);
@@ -529,7 +659,7 @@ function cpuAct(s,pid,diff,rng){
   const frontier=[...frontierIds].filter(id=>!own.includes(id));
   const empty=frontier.filter(id=>!peekRegion(s,id).owner)
    .sort((a,b)=>meta(a).cost-meta(b).cost);
-  const enemies=frontier.filter(id=>{const o=peekRegion(s,id).owner;return o&&o!==pid;});
+  const enemies=frontier.filter(id=>{const o=peekRegion(s,id).owner;return o&&o!==pid&&!noAttackTreaty(s,pid,o);});
   let attacked=false;
   if(diff>=1||rng()<0.35){
    for(const e of enemies.sort((a,b)=>defenseOf(s,a)-defenseOf(s,b))){
@@ -578,6 +708,8 @@ let mapReady=false,mapPromise=null,mapFeatures=[],projection=null,pathGen=null;
 let view={x:0,y:0,w:1000,h:520};
 const BASE_VIEW={x:0,y:0,w:1000,h:520};
 let lastWarAt=0;
+let moveUi={target:null,source:null,amount:10};
+let lastPlayersSig='',lastActionsSig='',lastTreatyToastSig='';
 function saveProfile(){try{localStorage.setItem('ada-profile',JSON.stringify(myProfile));}catch(e){}}
 function loadProfile(){try{const p=JSON.parse(localStorage.getItem('ada-profile')||'null');if(p)myProfile=Object.assign(myProfile,p);}catch(e){}}
 function defaultLogoHTML(color,size){return '<div class="defLogo" style="background:'+color+';width:'+(size||44)+'px;height:'+(size||44)+'px;color:#fff">'+icon('shield','')+'</div>';}
@@ -955,7 +1087,7 @@ function render(){
  const champ=state.champion?state.players[state.champion]:null;
  $('banner').innerHTML=champ?(icon('trophy','')+' '+esc(champ.country)+' İMPARATOR! '+icon('crown','')):
   (me&&!hasCapital(state,myId)?icon('castle','')+' Haritadan boş bir ülke seç, başkentini kur!':'');
- renderMap();renderActions();renderPlayers();
+ renderMap();renderActions();renderPlayers();renderTreatyToast();
  renderLog();
  refreshIcons();
 }
@@ -967,19 +1099,94 @@ function renderLog(){
  lastLogHtml=html;el.innerHTML=html;
  el.scrollTop=0; /* en yeni en üstte, yeni olayda başa kaydır */
 }
+function treatyMinsLeft(t){return Math.max(0,Math.ceil((t.until-Date.now())/60000));}
 function renderPlayers(){
  const total=landTotal();
+ const sig=JSON.stringify([Object.values(state.players).map(p=>[p.id,p.country,p.gold,p.oil,p.online,ownedRegions(state,p.id).length,totalTroops(state,p.id),capitalOf(state,p.id)]),
+  (state.treaties||[]).map(t=>[t.id,treatyMinsLeft(t)]),(state.offers||[]).map(o=>o.id),myId]);
+ if(sig===lastPlayersSig)return;lastPlayersSig=sig;
  const list=Object.values(state.players).sort((a,b)=>ownedRegions(state,b.id).length-ownedRegions(state,a.id).length);
  $('players').innerHTML=list.map(p=>{
   const n=ownedRegions(state,p.id).length,cap=capitalOf(state,p.id);
+  let extra='';
+  if(p.id!==myId){
+   const mine=(state.treaties||[]).filter(t=>(t.a===myId&&t.b===p.id)||(t.b===myId&&t.a===p.id));
+   extra=mine.map(t=>'<span class="treatyBadge">'+icon(TREATY_TYPES[t.type].ic,'')+' '+TREATY_TYPES[t.type].name+
+    ' • '+treatyMinsLeft(t)+' dk</span><button class="breakBtn" data-break="'+t.id+'">Boz</button>').join('');
+   const pending=(state.offers||[]).some(o=>o.from===myId&&o.to===p.id);
+   extra+='<br><button class="treatyBtn" data-treaty="'+p.id+'"'+(pending?' disabled style="opacity:.45"':'')+'>'+
+    icon('scroll-text','')+' '+(pending?'Antlaşma Teklifi Gönderildi':'Antlaşma Gönder')+'</button>';
+  }
   return '<div class="pcard" style="border-left-color:'+p.color+'">'+logoHTML(p,44)+
   '<div><b>'+esc(p.country)+'</b> '+(p.id===myId?'(Sen)':'')+' <span class="dot '+(p.online?'on':'off')+'"></span><br>'+
   '<small>'+esc(p.name)+' • '+icon('map','Ülke')+' '+n+' (%'+Math.round(n/total*100)+') • '+
   icon('sword','Asker')+' '+totalTroops(state,p.id)+' • '+icon('coins','Altın')+' '+p.gold+' • '+
   icon('fuel','Petrol')+' '+(p.oil||0)+
   (cap?' • '+icon('castle','Başkent')+' '+esc(regionName(cap)):' • '+icon('bomb','')+' başkentsiz')+
-  '</small></div></div>';
+  '</small>'+extra+'</div></div>';
  }).join('')||'<small>Henüz ülke yok</small>';
+ $('players').querySelectorAll('[data-treaty]').forEach(b=>b.onclick=()=>openTreatyCompose(b.dataset.treaty));
+ $('players').querySelectorAll('[data-break]').forEach(b=>b.onclick=()=>{
+  if(confirm('Antlaşmayı bozmak istediğine emin misin? Günlüğe yazılacak.'))doAction({k:'treatyBreak',id:b.dataset.break});
+ });
+ refreshIcons();
+}
+/* ---- antlaşma parşömeni ---- */
+function closeTreatyModal(){$('treatyModal').style.display='none';}
+function openTreatyCompose(toId){
+ const to=state&&state.players[toId];if(!to)return;
+ const me=state.players[myId];
+ $('treatyPaper').innerHTML=
+  '<h2>'+icon('scroll-text','')+' Antlaşma Teklifi</h2>'+
+  '<div class="sub2">'+esc(me?me.country:'')+' ülkesinden '+esc(to.country)+' ülkesine</div>'+
+  '<label>Antlaşma Türü</label><select id="trType">'+
+   Object.keys(TREATY_TYPES).map(k=>'<option value="'+k+'">'+TREATY_TYPES[k].name+'</option>').join('')+'</select>'+
+  '<div class="terms" id="trDesc" style="margin-top:8px"></div>'+
+  '<label>Süre</label><select id="trDur">'+TREATY_DURS.map(d=>'<option value="'+d+'"'+(d===30?' selected':'')+'>'+d+' dakika</option>').join('')+'</select>'+
+  '<label>Altın Hediyesi / Tazminat (isteğe bağlı, altının: '+(me?me.gold:0)+')</label>'+
+  '<input type="number" id="trGift" min="0" step="10" value="0">'+
+  '<div class="seal">'+icon('crown','')+'</div>'+
+  '<div class="sign">'+esc(me?me.country:'')+'</div>'+
+  '<div class="treatyActions"><button class="btnSend" id="trSend">'+icon('send','')+' Gönder</button>'+
+  '<button class="btnCancel" id="trCancel">Vazgeç</button></div>';
+ $('treatyModal').style.display='flex';
+ const upd=()=>{$('trDesc').textContent=TREATY_TYPES[$('trType').value].desc;};
+ $('trType').onchange=upd;upd();refreshIcons();
+ $('trCancel').onclick=closeTreatyModal;
+ $('trSend').onclick=()=>{
+  doAction({k:'treatyOffer',to:toId,type:$('trType').value,durMin:parseInt($('trDur').value,10),
+   gift:Math.max(0,parseInt($('trGift').value,10)||0)});
+  closeTreatyModal();
+ };
+}
+function openTreatyOffer(offerId){
+ const o=state&&(state.offers||[]).find(x=>x.id===offerId);if(!o)return;
+ const from=state.players[o.from],me=state.players[myId],T=TREATY_TYPES[o.type];
+ $('treatyPaper').innerHTML=
+  '<h2>'+icon(T.ic,'')+' '+T.name+'</h2>'+
+  '<div class="sub2">'+esc(from?from.country:'Bir ülke')+' ülkesinden '+esc(me?me.country:'')+' ülkesine</div>'+
+  '<div class="terms">Biz, <b>'+esc(from?from.country:'')+'</b> ülkesi, <b>'+esc(me?me.country:'')+'</b> ülkesine '+
+  '<b>'+o.durMin+' dakika</b> süreyle <b>'+T.name.toLowerCase()+'</b> teklif ederiz.<br>'+T.desc+
+  (o.gift?'<br>Antlaşma kabul edilirse <b>'+o.gift+' altın</b> hediye gönderilecektir.':'')+'</div>'+
+  '<div class="seal">'+icon('crown','')+'</div>'+
+  '<div class="sign">'+esc(from?from.country:'')+'</div>'+
+  '<div class="treatyActions"><button class="btnAccept" id="trAccept">'+icon('check','')+' Kabul Et</button>'+
+  '<button class="btnReject" id="trReject">'+icon('x','')+' Reddet</button></div>';
+ $('treatyModal').style.display='flex';refreshIcons();
+ $('trAccept').onclick=()=>{doAction({k:'treatyRespond',id:o.id,accept:true});closeTreatyModal();};
+ $('trReject').onclick=()=>{doAction({k:'treatyRespond',id:o.id,accept:false});closeTreatyModal();};
+}
+function renderTreatyToast(){
+ const el=$('treatyToast');if(!el)return;
+ const o=state?(state.offers||[]).find(x=>x.to===myId):null;
+ const sig=o?o.id:'';
+ if(sig===lastTreatyToastSig)return;lastTreatyToastSig=sig;
+ if(!o){el.style.display='none';el.innerHTML='';return;}
+ const from=state.players[o.from];
+ el.innerHTML='<span>'+icon('scroll-text','')+' '+esc(from?from.country:'Bir ülke')+' sana antlaşma gönderdi</span>'+
+  '<button id="trLook">Bak</button>';
+ el.style.display='flex';refreshIcons();
+ $('trLook').onclick=()=>openTreatyOffer(o.id);
 }
 function resourceLabel(m){
  if(m.oil>0)return icon('fuel','Petrol')+' Petrol ülkesi (+'+Math.ceil(m.oil/2)+' petrol, kuyu ile +6 daha)';
@@ -995,6 +1202,10 @@ function renderActions(){
  }
  const m=meta(sel),r=peekRegion(state,sel),me=state.players[myId];
  const owner=r.owner?state.players[r.owner]:null;
+ const sig=JSON.stringify([sel,r.owner,r.troops,r.b,r.capital,me&&me.gold,me&&me.food,me&&me.oil,me&&me.ap,
+  ownedRegions(state,myId).map(id=>[id,safeTroops(id)]),
+  (state.treaties||[]).map(t=>t.id),moveUi.target===sel?moveUi.source:null,moveUi.target===sel?moveUi.amount:null]);
+ if(sig===lastActionsSig)return;lastActionsSig=sig;
  const inc=regionIncome(state,sel);
  title.innerHTML=icon('map-pin','')+' '+esc(m.tr)+(r.capital?' • '+icon('castle','Başkent')+' Başkent':'')+
   (r.b?' • '+icon(BUILDINGS[r.b].ic,BUILDINGS[r.b].name)+' '+BUILDINGS[r.b].name:'');
@@ -1032,16 +1243,19 @@ function renderActions(){
     {k:'train',id:sel},!me||me.food<12||me.gold<8||me.ap<1);
   else btns.push({label:'Asker eğitmek için başkent veya kışla gerekir',dis:true});
  }else{
+  const blockT=noAttackTreaty(state,myId,r.owner);
+  if(blockT)btns.push({label:icon('shield','')+' '+TREATY_TYPES[blockT.type].name+' yürürlükte ('+
+   treatyMinsLeft(blockT)+' dk kaldı), bu ülkeye saldıramazsın',dis:true});
   const reach=me?reachInfo(state,myId,sel):null;
   if(reach){
    const srcTroops=safeTroops(reach.from);
    add(icon('swords','')+' Savaş Aç ve Saldır! (kaynak: '+esc(regionName(reach.from))+', askerin: '+srcTroops+
     ', savunma: '+defenseOf(state,sel)+(reach.sea?', donanma: '+SEA_ATTACK_OIL+' petrol':'')+', 1 '+icon('zap','hamle')+')',
-    {k:'attack',id:sel},!me||me.ap<1||srcTroops<6||(reach.sea&&(me.oil||0)<SEA_ATTACK_OIL));
+    {k:'attack',id:sel},!me||me.ap<1||srcTroops<6||!!blockT||(reach.sea&&(me.oil||0)<SEA_ATTACK_OIL));
    const oilNeed=TANK_OIL+(reach.sea?SEA_ATTACK_OIL:0);
    add(icon('fuel','')+' Tank Destekli Saldır! ('+oilNeed+' '+icon('fuel','petrol')+', güç x1.6, savunma: '+
     defenseOf(state,sel,true)+', 1 '+icon('zap','hamle')+') — petrolün: '+(me?(me.oil||0):0),
-    {k:'attack',id:sel,tank:true},!me||me.ap<1||srcTroops<6||(me.oil||0)<oilNeed);
+    {k:'attack',id:sel,tank:true},!me||me.ap<1||srcTroops<6||!!blockT||(me.oil||0)<oilNeed);
   }else btns.push({label:'Saldırmak için komşu ülken veya donanma menzilinde kıyın olmalı',dis:true});
  }
  box.innerHTML=btns.length?'':'<small>Burada yapacak bir şey yok.</small>';
@@ -1049,6 +1263,43 @@ function renderActions(){
   const el=document.createElement('button');el.className='actBtn';el.innerHTML=b.label;el.disabled=!!b.dis;
   el.onclick=()=>doAction(b.act);box.appendChild(el);
  });
+ /* Asker gönderme: kendi ülkene veya ittifak müttefikine garnizon taşı */
+ const canReceive=r.owner===myId||(r.owner&&isAlly(state,myId,r.owner));
+ if(canReceive&&me&&hasCapital(state,myId)){
+  const sources=ownedRegions(state,myId).filter(id=>id!==sel&&safeTroops(id)>0)
+   .sort((a,b)=>safeTroops(b)-safeTroops(a));
+  const div=document.createElement('div');div.className='moveBox';
+  if(!sources.length){
+   div.innerHTML='<b>'+icon('sword','')+' Asker Gönder</b><br><small>Başka ülkende gönderecek asker yok. Önce başkentte/kışlada asker eğit.</small>';
+  }else{
+   if(moveUi.target!==sel||!sources.includes(moveUi.source)){
+    moveUi={target:sel,source:sources[0],amount:Math.min(10,safeTroops(sources[0]))};
+   }
+   const maxAmt=safeTroops(moveUi.source);
+   moveUi.amount=clamp(moveUi.amount||1,1,maxAmt);
+   div.innerHTML='<b>'+icon('sword','')+' Asker Gönder'+(r.owner!==myId?' (müttefik yardımı)':'')+'</b>'+
+    '<label>Kaynak ülke</label><select id="mvSource">'+
+    sources.map(id=>'<option value="'+id+'"'+(id===moveUi.source?' selected':'')+'>'+esc(regionName(id))+
+     ' ('+safeTroops(id)+' asker)</option>').join('')+'</select>'+
+    '<label>Miktar: <b id="mvAmtLabel">'+moveUi.amount+'</b> asker (1 '+icon('zap','hamle')+')</label>'+
+    '<input type="range" id="mvAmt" min="1" max="'+maxAmt+'" value="'+moveUi.amount+'">'+
+    '<div class="moveQuick"><button data-mv="10">+10</button><button data-mv="50">+50</button>'+
+    '<button data-mv="all">Tümü ('+maxAmt+')</button></div>'+
+    '<button class="actBtn" id="mvSend"'+(me.ap<1?' disabled':'')+'>'+icon('send','')+' '+
+    esc(regionName(sel))+' Ülkesine Asker Gönder</button>';
+  }
+  box.appendChild(div);
+  const srcEl=$('mvSource'),amtEl=$('mvAmt');
+  if(srcEl)srcEl.onchange=()=>{moveUi.source=srcEl.value;moveUi.amount=Math.min(moveUi.amount,safeTroops(srcEl.value));lastActionsSig='';renderActions();};
+  if(amtEl)amtEl.oninput=()=>{moveUi.amount=parseInt(amtEl.value,10)||1;$('mvAmtLabel').textContent=moveUi.amount;};
+  div.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{
+   const maxAmt=safeTroops(moveUi.source);
+   moveUi.amount=b.dataset.mv==='all'?maxAmt:clamp((moveUi.amount||0)+parseInt(b.dataset.mv,10),1,maxAmt);
+   if(amtEl){amtEl.value=moveUi.amount;$('mvAmtLabel').textContent=moveUi.amount;}
+  });
+  const sendEl=$('mvSend');
+  if(sendEl)sendEl.onclick=()=>doAction({k:'moveTroops',from:moveUi.source,to:sel,amount:moveUi.amount});
+ }
  refreshIcons();
 }
 function safeTroops(id){return state&&state.regions[id]?(state.regions[id].troops||0):0;}
@@ -1096,6 +1347,7 @@ function init(){
   if(channel){try{await channel.untrack();await channel.unsubscribe();}catch(e){}channel=null;}
   mode=null;state=null;sel=null;showMenu();
  };
+ $('treatyModal').onclick=e=>{if(e.target===$('treatyModal'))closeTreatyModal();};
  $('settingsBtn').onclick=()=>{
   showMenu();
   toast(icon('settings','')+' Adı/ülkeyi/logoyu değiştir, tekrar "Dünyaya Katıl"a bas');
@@ -1105,7 +1357,7 @@ function init(){
 if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('joinBtn'))init();
 const ADA={STATE_VERSION,MAP_URL,createWorld,normalizeState,applyAction,tickWorld,cpuAct,electHost,ensurePlayer,
  hasCapital,capitalOf,ownedRegions,totalTroops,defenseOf,landTotal,regionIncome,reachInfo,seaRoute,
- setRegionData,meta,regionName,TANK_OIL,NAVY_GOLD,NAVY_OIL,BUILDINGS,PALETTE,
+ setRegionData,meta,regionName,TANK_OIL,NAVY_GOLD,NAVY_OIL,BUILDINGS,PALETTE,TREATY_TYPES,TREATY_DURS,treatyBetween,noAttackTreaty,isAlly,hasTrade,expireTreaties,
  get regions(){return REGION_LIST;}};
 if(typeof window!=='undefined')window.ADA=ADA;
 if(typeof module!=='undefined')module.exports=ADA;
