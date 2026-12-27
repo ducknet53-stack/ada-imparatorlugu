@@ -34,7 +34,7 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid #ff
 .tile{position:relative;aspect-ratio:1;border-radius:8px;border:2px solid #0005;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,3.4vw,26px);padding:0;color:#fff;overflow:hidden}
 .tile.water{background:linear-gradient(180deg,#1565c0,#0d47a1);cursor:default}
 .tile.plain{background:#7cb342}.tile.forest{background:#2e7d32}.tile.mountain{background:#78909c}
-.tile.desert{background:#e0b84f}.tile.mine{background:#8e6cc8}
+.tile.desert{background:#e0b84f}.tile.mine{background:#8e6cc8}.tile.oil{background:#37474f}
 .tile.owned{box-shadow:inset 0 0 0 3px var(--oc)}
 .tile.sel{outline:3px solid #fff;outline-offset:-1px;z-index:2}
 .tile .own{position:absolute;inset:0;opacity:.45;background:var(--oc);pointer-events:none}
@@ -91,7 +91,8 @@ select{padding:11px;border-radius:12px;background:#0008;color:#fff;border:1px so
       1️⃣ Boş bir karaya dokun, başkentin 🏰 kurulsun (çevresi de senin olur).<br>
       2️⃣ ⚡ Hamle puanın 20 saniyede 1 dolar (en fazla 5). Her eylem 1 puan harcar.<br>
       3️⃣ Komşu boş toprakları al, çiftlik 🌾 / maden ⛏️ / kışla 🏹 / kale 🛡️ yap, asker eğit ⚔️.<br>
-      4️⃣ Her 30 saniyede gelir gelir. Komşu düşmana saldır, toprağını kap!<br>
+      🛢️ Petrol yatağına petrol kuyusu kur, petrol biriktir; saldırıda <b>tank desteği</b> (8 🛢️) gücünü artırır, kaleleri kolay yıkar!<br>
+      4️⃣ Her 30 saniyede altın 🪙, yiyecek 🌾 ve petrol 🛢️ geliri gelir. Komşu düşmana saldır, toprağını kap!<br>
       🏆 Haritanın %60'ını alan imparator olur. Çıksan bile ülken dünyada kalır, geri girince devam edersin.
     </div>
   </div>
@@ -116,16 +117,18 @@ select{padding:11px;border-radius:12px;background:#0008;color:#fff;border:1px so
 <script>
 'use strict';
 /* ============ SABİTLER ============ */
-const W=12,H=9,AP_MAX=5,AP_MS=20000,INCOME_MS=30000;
+const W=12,H=9,AP_MAX=5,AP_MS=20000,INCOME_MS=30000,TANK_OIL=8;
 const SB_URL='https://kbtueqwrrwdmnnqgslpz.supabase.co';
 const SB_KEY='sb_publishable_3encl9L7VOUJ4KZGj0xORQ_cDJGo2M5';
 const TERRAIN={
  water:{em:'🌊',name:'Su'},plain:{em:'🌾',name:'Ova',gold:0,food:2,cost:10},
  forest:{em:'🌲',name:'Orman',gold:1,food:1,cost:12},mountain:{em:'⛰️',name:'Dağ',gold:2,food:0,cost:15,def:10},
- desert:{em:'🏜️',name:'Çöl',gold:1,food:0,cost:8},mine:{em:'💎',name:'Maden Yatağı',gold:4,food:0,cost:20}};
+ desert:{em:'🏜️',name:'Çöl',gold:1,food:0,cost:8},mine:{em:'💎',name:'Maden Yatağı',gold:4,food:0,cost:20},
+ oil:{em:'🛢️',name:'Petrol Yatağı',gold:1,food:0,cost:25}};
 const BUILDINGS={
  farm:{em:'🌾',name:'Çiftlik',cost:30,desc:'+6 🌾 gelir'},
- mine:{em:'⛏️',name:'Maden',cost:40,desc:'+6 🪙 gelir'},
+ mine:{em:'⛏️',name:'Maden',cost:40,desc:'+6 🪙 gelir (maden yatağında +10 🪙)'},
+ oilwell:{em:'🛢️',name:'Petrol Kuyusu',cost:60,desc:'+4 🛢️ petrol geliri (sadece petrol yatağına)'},
  barracks:{em:'🏹',name:'Kışla',cost:40,desc:'her gelirde +3 ⚔️ asker'},
  fort:{em:'🛡️',name:'Kale',cost:50,desc:'+25 savunma'}};
 const PALETTE=['#2196f3','#f44336','#9c27b0','#ff9800','#4caf50','#00bcd4','#e91e63','#ffc107','#795548','#607d8b'];
@@ -149,14 +152,33 @@ function createWorld(rng){
    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=Math.hypot(x-cx,y-cy);h[idx(x,y)]+=Math.max(0,r-d);}}
   for(let i=0;i<W*H;i++){
    if(h[i]<0.55){tiles.push({t:'water',owner:null,b:null,troops:0});}
-   else{land++;const r=rng();const t=r<0.34?'plain':r<0.58?'forest':r<0.74?'mountain':r<0.88?'desert':'mine';
+   else{land++;const r=rng();const t=r<0.30?'plain':r<0.52?'forest':r<0.68?'mountain':r<0.80?'desert':r<0.90?'mine':'oil';
     tiles.push({t,owner:null,b:null,troops:0});}
   }
   tries++;
  }while((land<55||land>92)&&tries<40);
- return{v:1,tiles,players:{},log:['🌍 Yeni bir dünya doğdu! İlk ülke kurulmayı bekliyor...'],created:Date.now(),lastIncome:Date.now(),champion:null};
+ ensureOilTiles(tiles,rng);
+ return{v:2,tiles,players:{},log:['🌍 Yeni bir dünya doğdu! İlk ülke kurulmayı bekliyor...'],created:Date.now(),lastIncome:Date.now(),champion:null};
 }
 function landTotal(s){return s.tiles.filter(t=>t.t!=='water').length;}
+function ensureOilTiles(tiles,rng){
+ rng=rng||Math.random;
+ let have=tiles.filter(t=>t.t==='oil').length;
+ if(have>=4)return tiles;
+ // önce sahipsiz, binasız karaları çevir (eski harita uyumu)
+ let cand=tiles.map((t,i)=>i).filter(i=>tiles[i].t!=='water'&&!tiles[i].owner&&!tiles[i].b);
+ if(cand.length<4-have)cand=cand.concat(tiles.map((t,i)=>i).filter(i=>tiles[i].t!=='water'&&!tiles[i].b&&tiles[i].t!=='oil'&&!cand.includes(i)));
+ while(have<4&&cand.length){const i=cand.splice(Math.floor(rng()*cand.length),1)[0];tiles[i].t='oil';have++;}
+ return tiles;
+}
+function normalizeState(s){
+ if(!s||!Array.isArray(s.tiles))return s;
+ s.players=s.players||{};s.log=s.log||[];
+ Object.values(s.players).forEach(p=>{if(typeof p.oil!=='number'||isNaN(p.oil))p.oil=0;
+  if(typeof p.gold!=='number')p.gold=0;if(typeof p.food!=='number')p.food=0;});
+ ensureOilTiles(s.tiles);
+ s.v=2;return s;
+}
 function ownedTiles(s,pid){const r=[];s.tiles.forEach((t,i)=>{if(t.owner===pid)r.push(i);});return r;}
 function totalTroops(s,pid){return s.tiles.reduce((a,t)=>a+(t.owner===pid?t.troops:0),0);}
 function log(s,m){s.log.unshift(m);if(s.log.length>60)s.log.length=60;}
@@ -167,21 +189,22 @@ function ensurePlayer(s,pid,name,country,color,logo){
   p=s.players[pid]={id:pid,name:cleanName(name)||'Oyuncu',country:cleanName(country,20)||((cleanName(name)||'Oyuncu')+' Ülkesi'),
    color:(color&&PALETTE.includes(color))?color:(PALETTE.find(c=>!used.includes(c))||PALETTE[Object.keys(s.players).length%PALETTE.length]),
    logo:(typeof logo==='string'&&logo.startsWith('data:image/')&&logo.length<90000)?logo:null,
-   gold:60,food:40,ap:AP_MAX,lastAp:Date.now(),capital:-1,joined:Date.now(),online:true};
+   gold:60,food:40,oil:0,ap:AP_MAX,lastAp:Date.now(),capital:-1,joined:Date.now(),online:true};
   log(s,'🏳️ '+p.country+' ('+p.name+') dünyaya katıldı!');
  }else{
   if(name)p.name=cleanName(name)||p.name;
   if(country)p.country=cleanName(country,20)||p.country;
   if(color&&PALETTE.includes(color))p.color=color;
   if(logo!==undefined&&logo!==null)p.logo=(typeof logo==='string'&&logo.startsWith('data:image/')&&logo.length<90000)?logo:null;
+  if(typeof p.oil!=='number')p.oil=0;
   p.online=true;
  }
  return p;
 }
 function hasCapital(s,pid){return s.tiles.some(t=>t.owner===pid&&t.b==='capital');}
 function isAdjacentToOwn(s,pid,i){return neighbors(i).some(n=>s.tiles[n].owner===pid);}
-function defenseOf(s,i){const t=s.tiles[i];let d=t.troops+(TERRAIN[t.t].def||0);
- if(t.b==='fort')d+=25; if(t.b==='capital')d+=20; return d;}
+function defenseOf(s,i,tank){const t=s.tiles[i];let d=t.troops+(TERRAIN[t.t].def||0)*(tank?0.5:1);
+ if(t.b==='fort')d+=tank?10:25; if(t.b==='capital')d+=tank?8:20; return Math.round(d);}
 
 /* ============ EYLEMLER ============ */
 function applyAction(s,pid,act,rng){
@@ -211,6 +234,8 @@ function applyAction(s,pid,act,rng){
   if(!t||t.owner!==pid)return{ok:false,err:'Kendi toprağına yapabilirsin'};
   if(t.b)return{ok:false,err:'Burada zaten bina var'};
   if(!b)return{ok:false,err:'Bina yok'};
+  if(act.b==='oilwell'&&t.t!=='oil')return{ok:false,err:'Petrol kuyusu sadece petrol yatağına kurulur 🛢️'};
+  if(act.b!=='oilwell'&&t.t==='oil')return{ok:false,err:'Petrol yatağına sadece petrol kuyusu kurulur 🛢️'};
   if(p.gold<b.cost)return{ok:false,err:'Altın yetmiyor 🪙 ('+b.cost+' lazım)'};
   if(!spend())return{ok:false,err:'Hamle puanın yok ⚡'};
   p.gold-=b.cost;t.b=act.b;
@@ -229,22 +254,25 @@ function applyAction(s,pid,act,rng){
   if(!to||!to.owner||to.owner===pid)return{ok:false,err:'Düşman toprağı seç'};
   if(!neighbors(act.from).includes(act.to))return{ok:false,err:'Sadece komşuya saldırabilirsin'};
   if(from.troops<5)return{ok:false,err:'En az 5 asker lazım ⚔️'};
+  const tank=!!act.tank;
+  if(tank&&(p.oil||0)<TANK_OIL)return{ok:false,err:'Tank desteği için '+TANK_OIL+' 🛢️ petrol lazım (sende '+(p.oil||0)+' var)'};
   if(!spend())return{ok:false,err:'Hamle puanın yok ⚡'};
+  if(tank)p.oil-=TANK_OIL;
   const defender=s.players[to.owner];
-  const atkPow=from.troops*(0.8+rng()*0.5);
-  const defPow=defenseOf(s,act.to)*(0.8+rng()*0.5);
+  const atkPow=from.troops*(tank?1.6:1)*(0.8+rng()*0.5);
+  const defPow=defenseOf(s,act.to,tank)*(0.8+rng()*0.5);
   const wasCapital=to.b==='capital';
   if(atkPow>defPow){
    const survivors=Math.max(1,Math.round(from.troops-(defPow*0.7)));
    from.troops=Math.max(0,from.troops-survivors-1);
    to.owner=pid;to.troops=survivors;
    if(wasCapital){to.b=null;if(defender){defender.capital=-1;
-     log(s,'💥 '+p.country+', '+(defender?defender.country:'')+' başkentini düşürdü! 🏰');}}
-   else log(s,'⚔️ '+p.country+', '+(defender?defender.country:'düşman')+' toprağını aldı!');
+     log(s,'💥 '+p.country+(tank?' 🛢️ tank desteğiyle':'')+', '+(defender?defender.country:'')+' başkentini düşürdü! 🏰');}}
+   else log(s,'⚔️ '+p.country+(tank?' 🛢️ tank desteğiyle':'')+', '+(defender?defender.country:'düşman')+' toprağını aldı!');
   }else{
    const loss=Math.min(from.troops,Math.max(2,Math.round(defPow*0.6)));
    from.troops-=loss;to.troops=Math.max(0,to.troops-Math.round(atkPow*0.3));
-   log(s,'🛡️ '+(defender?defender.country:'Savunan')+', '+p.country+' saldırısını püskürttü! (-'+loss+' ⚔️)');
+   log(s,'🛡️ '+(defender?defender.country:'Savunan')+', '+p.country+(tank?' 🛢️ tank destekli':'')+' saldırısını püskürttü! (-'+loss+' ⚔️)');
    return{ok:true,won:false};
   }
   checkChampion(s);return{ok:true,won:true};
@@ -274,11 +302,11 @@ function tickWorld(s,now){
   const n=Math.min(cycles,10);s.lastIncome+=cycles*INCOME_MS;changed=true;
   for(let c=0;c<n;c++)Object.values(s.players).forEach(p=>{
    if(!hasCapital(s,p.id))return;
-   let g=5,f=5;
+   let g=5,f=5,o=0;
    s.tiles.forEach(t=>{if(t.owner!==p.id)return;g+=TERRAIN[t.t].gold||0;f+=TERRAIN[t.t].food||0;
-    if(t.b==='farm')f+=6; if(t.b==='mine')g+=6; if(t.b==='capital'){g+=5;f+=5;}
+    if(t.b==='farm')f+=6; if(t.b==='mine')g+=(t.t==='mine'?10:6); if(t.b==='oilwell')o+=4; if(t.b==='capital'){g+=5;f+=5;}
     if(t.b==='barracks')t.troops+=3;});
-   p.gold+=g;p.food=Math.max(0,p.food+f-Math.floor(totalTroops(s,p.id)/25));
+   p.gold+=g;p.oil=(p.oil||0)+o;p.food=Math.max(0,p.food+f-Math.floor(totalTroops(s,p.id)/25));
   });
   if(n>0)log(s,'💰 Gelirler dağıtıldı (her ülke toprağına göre kazandı).');
  }
@@ -305,14 +333,18 @@ function cpuAct(s,pid,diff,rng){
   if(diff>=1||rng()<0.4){
    for(const e of enemies.sort((a,b)=>defenseOf(s,a)-defenseOf(s,b))){
     const src=neighbors(e).find(n=>s.tiles[n].owner===pid&&s.tiles[n].troops>defenseOf(s,e)*(diff===2?1.0:1.25)&&s.tiles[n].troops>=8);
-    if(src!==undefined){applyAction(s,pid,{k:'attack',from:src,to:e},rng);attacked=true;break;}
+    if(src!==undefined){const tank=(p.oil||0)>=TANK_OIL&&(s.tiles[e].b==='fort'||s.tiles[e].b==='capital'||defenseOf(s,e)>25);applyAction(s,pid,{k:'attack',from:src,to:e,tank},rng);attacked=true;break;}
    }
   }
   if(attacked)continue;
+  const oilSpot=own.find(i=>s.tiles[i].t==='oil'&&!s.tiles[i].b);
+  if(oilSpot!==undefined&&p.gold>=60){
+   if(applyAction(s,pid,{k:'build',i:oilSpot,b:'oilwell'},rng).ok)continue;
+  }
   if(empty.length&&p.gold>=TERRAIN[s.tiles[empty[0]].t].cost&&(myTroops>12||rng()<0.75)){
    if(applyAction(s,pid,{k:'claim',i:empty[0]},rng).ok)continue;
   }
-  const noBuild=own.filter(i=>!s.tiles[i].b);
+  const noBuild=own.filter(i=>!s.tiles[i].b&&s.tiles[i].t!=='oil');
   if(noBuild.length&&p.gold>=55&&rng()<0.7){
    const b=p.food<25?'farm':(rng()<0.4?'mine':rng()<0.5?'barracks':'fort');
    if(applyAction(s,pid,{k:'build',i:noBuild[Math.floor(rng()*noBuild.length)],b},rng).ok)continue;
@@ -405,7 +437,7 @@ async function joinWorld(){
 }
 function becomeHost(dbState){
  if(!state){
-  state=dbState||localLoad()||createWorld();
+  state=normalizeState(dbState||localLoad()||createWorld());
  }
  gotState=true;
  ensurePlayer(state,myId,myProfile.name,myProfile.country,myProfile.color,myProfile.logo);
@@ -418,7 +450,7 @@ function onMsg(m,dbState){
  if(m.k==='req'&&isHost&&state){ensurePlayer(state,m.from,m.name,m.country,m.color,m.logo);broadcastState();}
  else if(m.k==='state'&&m.state){
   // hosttan gelen durum her zaman geçerli
-  if(electHost(members)===m.from||!gotState){state=m.state;gotState=true;clearTimeout(stateWaitTimer);render();}
+  if(electHost(members)===m.from||!gotState){state=normalizeState(m.state);gotState=true;clearTimeout(stateWaitTimer);render();}
  }
  else if(m.k==='act'&&isHost&&state){
   ensurePlayer(state,m.from,m.name,m.country,m.color,m.logo);
@@ -474,6 +506,7 @@ function render(){
  $('topbar').innerHTML=
   '<span class="pill">🪙 '+(me?me.gold:0)+'</span>'+
   '<span class="pill">🌾 '+(me?me.food:0)+'</span>'+
+  '<span class="pill">🛢️ '+(me?(me.oil||0):0)+'</span>'+
   '<span class="pill">⚔️ '+totalTroops(state,myId)+'</span>'+
   '<span class="pill">⚡ '+(me?me.ap:0)+'/'+AP_MAX+(apNext?' <small>(+1: '+apNext+'sn)</small>':'')+'</span>'+
   '<span class="pill">🗺️ '+ownedTiles(state,myId).length+' toprak</span>'+
@@ -502,7 +535,7 @@ function renderPlayers(){
   const n=ownedTiles(state,p.id).length;
   return '<div class="pcard" style="border-left-color:'+p.color+'">'+logoHTML(p,44)+
    '<div><b>'+p.country.replace(/</g,'&lt;')+'</b> '+(p.id===myId?'(Sen)':'')+(p.online?' 🟢':' ⚪')+'<br>'+
-   '<small>'+p.name.replace(/</g,'&lt;')+' • 🗺️ '+n+' (%'+Math.round(n/total*100)+') • ⚔️ '+totalTroops(state,p.id)+
+   '<small>'+p.name.replace(/</g,'&lt;')+' • 🗺️ '+n+' (%'+Math.round(n/total*100)+') • ⚔️ '+totalTroops(state,p.id)+' • 🪙 '+p.gold+' • 🛢️ '+(p.oil||0)+
    (hasCapital(state,p.id)?' • 🏰':' • 💥 başkentsiz')+'</small></div></div>';
  }).join('')||'<small>Henüz ülke yok</small>';
 }
@@ -520,13 +553,15 @@ function renderActions(){
  else if(t.t!=='water'&&!t.owner&&isAdjacentToOwn(state,myId,sel))
   add('🗺️ Toprağı Al ('+TERRAIN[t.t].cost+' 🪙, 1 ⚡)',{k:'claim',i:sel},!me||me.gold<TERRAIN[t.t].cost||me.ap<1);
  else if(t.owner===myId){
-  if(!t.b)Object.keys(BUILDINGS).forEach(b=>{const B=BUILDINGS[b];
+  if(!t.b)Object.keys(BUILDINGS).filter(b=>t.t==='oil'?b==='oilwell':b!=='oilwell').forEach(b=>{const B=BUILDINGS[b];
    add(B.em+' '+B.name+' Yap ('+B.cost+' 🪙, 1 ⚡) — '+B.desc,{k:'build',i:sel,b},!me||me.gold<B.cost||me.ap<1);});
   add('⚔️ Asker Eğit (10 🌾 + 5 🪙, 1 ⚡)',{k:'train',i:sel},!me||me.food<10||me.gold<5||me.ap<1);
  }else if(t.owner&&t.owner!==myId){
   const src=neighbors(sel).filter(n=>state.tiles[n].owner===myId).sort((a,b)=>state.tiles[b].troops-state.tiles[a].troops)[0];
-  if(src!==undefined)add('⚔️ Saldır! (askerin: '+state.tiles[src].troops+', savunma: '+defenseOf(state,sel)+', 1 ⚡)',
+  if(src!==undefined){add('⚔️ Saldır! (askerin: '+state.tiles[src].troops+', savunma: '+defenseOf(state,sel)+', 1 ⚡)',
    {k:'attack',from:src,to:sel},!me||me.ap<1||state.tiles[src].troops<5);
+   add('🛢️ Tank Destekli Saldır! ('+TANK_OIL+' 🛢️, güç x1.6, savunma: '+defenseOf(state,sel,true)+', 1 ⚡) — petrolün: '+(me?(me.oil||0):0),
+   {k:'attack',from:src,to:sel,tank:true},!me||me.ap<1||state.tiles[src].troops<5||(me.oil||0)<TANK_OIL);}
   else btns.push({label:'Saldırmak için komşu toprağın olmalı',dis:true});
  }
  box.innerHTML=btns.length?'':'<small>Burada yapacak bir şey yok. Komşu topraklara bak 👀</small>';
@@ -586,7 +621,7 @@ function init(){
 }
 if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('joinBtn'))init();
 const ADA={W,H,createWorld,applyAction,tickWorld,cpuAct,electHost,ensurePlayer,hasCapital,
- ownedTiles,totalTroops,defenseOf,landTotal,TERRAIN,BUILDINGS,PALETTE};
+ ownedTiles,totalTroops,defenseOf,landTotal,normalizeState,ensureOilTiles,TANK_OIL,TERRAIN,BUILDINGS,PALETTE};
 if(typeof window!=='undefined')window.ADA=ADA;
 if(typeof module!=='undefined')module.exports=ADA;
 </script>
