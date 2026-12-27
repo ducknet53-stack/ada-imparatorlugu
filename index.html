@@ -30,7 +30,7 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid #ff
 .fileBtn{padding:11px 14px;border-radius:12px;background:#ffffff22;border:1px solid #fff3;color:#fff;font-weight:700}
 .how{font-size:14px;line-height:1.6;opacity:.95}
 #game{display:none}
-.topbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;background:#0007;border-radius:14px;padding:8px;position:sticky;top:6px;z-index:20}
+.topbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;background:#0a2c4cee;border:1px solid #ffffff2a;border-radius:14px;padding:8px;position:relative;z-index:1}
 .pill{background:#ffffff1c;border-radius:999px;padding:6px 11px;font-weight:800;font-size:15px;white-space:nowrap}
 .pill small{opacity:.7;font-weight:600}
 #banner{text-align:center;font-weight:800;margin:8px 0;min-height:22px;color:#ffe082}
@@ -51,14 +51,15 @@ input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid #ff
 .legend{position:absolute;left:10px;bottom:10px;z-index:5;background:#0009;border:1px solid #fff3;border-radius:12px;padding:7px 10px;font-size:12px;line-height:1.7;pointer-events:none}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #fff5}
 #mapStatus{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:800;font-size:18px;background:#082f52cc;z-index:6}
-.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;align-items:start}.cols .card{margin:0}.cols{margin-top:10px}
 @media(max-width:760px){.cols{grid-template-columns:1fr}#worldMap{height:56vh;min-height:330px}h1{font-size:28px}}
 .actBtn{display:block;width:100%;text-align:left;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #fff3;background:#ffffff1c;color:#fff;font-size:15px;font-weight:700}
 .actBtn:disabled{opacity:.4}
 .pcard{display:flex;gap:10px;align-items:center;background:#0006;border-radius:12px;padding:8px;margin:6px 0;border-left:6px solid #888}
 .pcard img,.pcard .defLogo{width:44px;height:44px;border-radius:10px;object-fit:cover;border:2px solid #fff6}
 .defLogo{display:flex;align-items:center;justify-content:center;font-size:22px}
-#log{max-height:190px;overflow:auto;font-size:13.5px;line-height:1.5}
+.card>b{display:block;margin-bottom:8px;line-height:1.35}
+#log{max-height:190px;overflow:auto;font-size:13.5px;line-height:1.5;margin-top:2px;scroll-behavior:smooth}
 #log div{padding:2px 0;border-bottom:1px solid #ffffff14}
 .mini{padding:8px 12px;border-radius:10px;border:1px solid #fff3;background:#ffffff1c;color:#fff;font-weight:700}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000d;padding:11px 16px;border-radius:12px;font-weight:700;display:none;z-index:50;max-width:92vw;text-align:center}
@@ -503,7 +504,8 @@ function tickWorld(s,now){
    p.gold+=g;p.oil=(p.oil||0)+o;
    p.food=Math.max(0,p.food+f-Math.floor(totalTroops(s,p.id)/30));
   });
-  log(s,'Gelirler dağıtıldı: her ülke sahip olduğu ülkelerden kazandı.');
+  s.incomeCount=(s.incomeCount||0)+cycles;
+  if(s.incomeCount>=10){s.incomeCount=0;log(s,'Gelirler dağıtıldı: her ülke sahip olduğu ülkelerden kazandı.');}
  }
  return changed;
 }
@@ -797,12 +799,13 @@ function becomeHost(dbState){
  tickWorld(state);broadcastState();localSave();dbSave();render();
 }
 function send(m){if(channel)channel.send({type:'broadcast',event:'msg',payload:m});}
-function broadcastState(){send({k:'state',from:myId,state});}
+function broadcastState(){if(state)state.rev=(state.rev||0)+1;send({k:'state',from:myId,state});}
 function onMsg(m,dbState){
  if(!m||m.from===myId)return;
  if(m.k==='req'&&isHost&&state){ensurePlayer(state,m.from,m.name,m.country,m.color,m.logo);broadcastState();}
  else if(m.k==='state'&&m.state){
-  if(electHost(members)===m.from||!gotState){
+  const incomingRev=m.state.rev||0,myRev=state?(state.rev||0):-1;
+  if(!gotState||electHost(members)===m.from||incomingRev>=myRev){
    state=normalizeState(m.state);gotState=true;clearTimeout(stateWaitTimer);render();
   }
  }
@@ -849,6 +852,11 @@ function startTick(){
    render();
   }else if(mode==='world'&&isHost){
    if(tickWorld(state)){broadcastState();localSave();dbSave();}
+   render();
+  }else if(mode==='world'){
+   if(!window._reqN)window._reqN=0;
+   if(++window._reqN>=8){window._reqN=0;
+    send({k:'req',from:myId,name:myProfile.name,country:myProfile.country,color:myProfile.color,logo:myProfile.logo});}
    render();
   }else render();
  },1000);
@@ -948,8 +956,16 @@ function render(){
  $('banner').innerHTML=champ?(icon('trophy','')+' '+esc(champ.country)+' İMPARATOR! '+icon('crown','')):
   (me&&!hasCapital(state,myId)?icon('castle','')+' Haritadan boş bir ülke seç, başkentini kur!':'');
  renderMap();renderActions();renderPlayers();
- $('log').innerHTML=state.log.map(l=>'<div>'+esc(l)+'</div>').join('');
+ renderLog();
  refreshIcons();
+}
+let lastLogHtml='';
+function renderLog(){
+ const el=$('log');if(!el||!state)return;
+ const html=(state.log||[]).map(l=>'<div>'+esc(l)+'</div>').join('');
+ if(html===lastLogHtml)return;
+ lastLogHtml=html;el.innerHTML=html;
+ el.scrollTop=0; /* en yeni en üstte, yeni olayda başa kaydır */
 }
 function renderPlayers(){
  const total=landTotal();
