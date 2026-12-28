@@ -190,7 +190,7 @@ const AP_MAX=5,AP_MS=20000,INCOME_MS=30000,TANK_OIL=8,NAVY_GOLD=45,NAVY_OIL=4,SE
 const STATE_VERSION=3,CHAMPION_SHARE=0.40;
 /* İstemci sürümü: her güncellemede artırılır. Eski sürüm host yeni eylemleri
    (antlaşma, asker gönderme) tanımadığı için host seçiminde yeni sürüm önceliklidir. */
-const CLIENT_VERSION=5;
+const CLIENT_VERSION=6;
 const KNOWN_ACTIONS=['profile','found','claim','build','train','treatyOffer','treatyRespond','treatyBreak','moveTroops','attack'];
 const UPDATE_MSG='Yeni güncelleme var. Sayfayı yenile, oyunun aynı yerden devam edecek.';
 function isKnownAction(act){return !!act&&KNOWN_ACTIONS.includes(act.k);}
@@ -313,10 +313,76 @@ function meta(id){return REGIONS[id]||null;}
 function regionName(id){const m=meta(id);return m?m.tr:id;}
 
 /* ================= DÜNYA DURUMU ================= */
+function newWorldId(){return 'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);}
 function createWorld(){
- return{v:STATE_VERSION,clientVer:CLIENT_VERSION,map:'world',regions:{},players:{},
+ return{v:STATE_VERSION,clientVer:CLIENT_VERSION,map:'world',wid:newWorldId(),rev:0,regions:{},players:{},
   log:['Yeni dünya haritası açıldı. İlk ülke başkentini kurmayı bekliyor.'],treaties:[],offers:[],
   created:Date.now(),lastIncome:Date.now(),champion:null,lastWar:null};
+}
+/* ---- Sıfırlanma koruması ----
+   Boş/yeni/CPU durumu, dolu ortak dünyayı asla ezemez. Dünya kimliği (wid),
+   rev ve oyuncu/toprak zenginliği birlikte değerlendirilir. Başkent yıkımında
+   toprak sayısı meşru olarak düşebildiği için aynı wid + daha yüksek rev
+   her zaman kabul edilir; farklı wid'li fakir durum reddedilir. */
+function stateRichness(s){
+ if(!s||typeof s!=='object')return{players:0,owned:0,troops:0,score:0};
+ const players=s.players?Object.keys(s.players).length:0;
+ let owned=0,troops=0;
+ Object.values(s.regions||{}).forEach(r=>{if(r&&r.owner){owned++;troops+=Number(r.troops)||0;}});
+ return{players,owned,troops,score:players*1000+owned*10+Math.min(troops,999)/1000};
+}
+function isCpuState(s){
+ return !!(s&&(s.ephemeral||s.origin==='cpu'||(s.players&&(s.players.cpu1||s.players.cpu2))));
+}
+function worldIdOf(s){
+ if(!s)return null;
+ if(s.wid)return s.wid;
+ return s.created?('legacy-'+s.created):null;
+}
+function missingPlayers(candidate,reference){
+ if(!candidate||!reference||!reference.players)return[];
+ const have=candidate.players||{};
+ return Object.keys(reference.players).filter(pid=>!have[pid]);
+}
+/* candidate, reference'ın (DB/mevcut) üstüne yazılabilir mi? */
+function canOverwriteState(candidate,reference){
+ if(!candidate||isCpuState(candidate))return{ok:false,reason:'cpu-veya-bos'};
+ if(!reference)return{ok:true};
+ const cr=stateRichness(candidate),rr=stateRichness(reference);
+ if(rr.players===0&&rr.owned===0)return{ok:true};
+ const cw=worldIdOf(candidate),rw=worldIdOf(reference);
+ const sameWorld=!cw||!rw||cw===rw;
+ const cRev=Number(candidate.rev)||0,rRev=Number(reference.rev)||0;
+ if(sameWorld){
+  /* Aynı dünya: daha eski rev ezemez; rev eşit/yüksekse oyuncu kaybı da olmamalı
+     (kayıp oyuncu mergePlayers ile geri eklenir, burada sadece uyarı değil engel). */
+  if(cRev<rRev)return{ok:false,reason:'eski-rev'};
+  return{ok:true};
+ }
+ /* Farklı dünya: ancak belirgin biçimde daha zengin ve oyuncu kaybetmiyorsa
+    (örn. gerçekten yeni sezon) kabul edilir; boş/yeni dünya doluyu ezemez. */
+ if(missingPlayers(candidate,reference).length)return{ok:false,reason:'farkli-dunya-oyuncu-kaybi'};
+ if(cr.score<rr.score)return{ok:false,reason:'farkli-dunya-fakir'};
+ return{ok:true};
+}
+/* Oyuncu asla silinmez: kaynakta olup hedefte olmayan oyuncular geri eklenir. */
+function mergePlayers(target,source){
+ if(!target||!source||!source.players)return target;
+ target.players=target.players||{};
+ Object.keys(source.players).forEach(pid=>{
+  if(!target.players[pid])target.players[pid]=JSON.parse(JSON.stringify(source.players[pid]));
+ });
+ return target;
+}
+/* İki durumdan hangisi daha güncel/güvenli? (ana kayıt vs yedek) */
+function betterState(a,b){
+ if(!a)return b||null;if(!b)return a;
+ const ca=canOverwriteState(a,b),cb=canOverwriteState(b,a);
+ if(ca.ok&&!cb.ok)return a;
+ if(cb.ok&&!ca.ok)return b;
+ const ra=Number(a.rev)||0,rb=Number(b.rev)||0;
+ if(ra!==rb)return ra>rb?a:b;
+ return stateRichness(a).score>=stateRichness(b).score?a:b;
 }
 function regionState(s,id){
  if(!s.regions[id])s.regions[id]={owner:null,b:null,troops:0,capital:false};
@@ -328,6 +394,8 @@ function normalizeState(s){
  if(s.map!=='world'||!s.regions||typeof s.regions!=='object'){
   /* Eski ızgara dünyası: profiller/logo/kaynaklar korunur, topraklar dünya haritasında sıfırlanır. */
   const fresh=createWorld(),oldPlayers=s.players||{};
+  if(s.wid)fresh.wid=s.wid;else if(s.created)fresh.wid='legacy-'+s.created;
+  if(typeof s.rev==='number')fresh.rev=s.rev;
   Object.keys(oldPlayers).forEach(pid=>{
    const p=Object.assign({},oldPlayers[pid]);
    p.capital=null;p.ap=AP_MAX;p.lastAp=Date.now();
@@ -340,7 +408,9 @@ function normalizeState(s){
    fresh.log.unshift('Harita gerçek dünya haritasına geçti. Ülkeler ve logolar korundu; herkes başkentini yeniden kuracak.');
   return fresh;
  }
- s.v=STATE_VERSION;s.clientVer=typeof s.clientVer==='number'?s.clientVer:0;s.players=s.players||{};s.log=(s.log||[]).map(stripEmoji).slice(0,60);
+ s.v=STATE_VERSION;s.clientVer=typeof s.clientVer==='number'?s.clientVer:0;s.players=s.players||{};
+ if(!s.wid)s.wid=s.created?('legacy-'+s.created):newWorldId();
+ if(typeof s.rev!=='number')s.rev=0;s.log=(s.log||[]).map(stripEmoji).slice(0,60);
  if(!s.lastIncome)s.lastIncome=Date.now();
  Object.keys(s.regions).forEach(id=>{
   if(REGION_LIST.length&&!REGIONS[id]){delete s.regions[id];return;}
@@ -895,28 +965,78 @@ function bindMapGestures(){
  $('zoomReset').onclick=()=>{view=Object.assign({},BASE_VIEW);applyView();};
 }
 
-/* ---- veritabanı (Supabase REST, tablo yoksa sessizce geç) ---- */
-async function dbLoad(){
+/* ---- veritabanı (Supabase REST) ----
+   id=1 ana durum, id=2 periyodik yedek. Okuma başarısızlığı ile "tablo boş"
+   birbirinden ayrılır: okunamazsa yeni dünya BAŞLATILMAZ. */
+let lastBackupAt=0,dbSaveInFlight=false,dbSaveQueued=false;
+async function dbFetchRows(){
  try{
-  const r=await fetch(SB_URL+'/rest/v1/ada_world?id=eq.1&select=state',{
+  const r=await fetch(SB_URL+'/rest/v1/ada_world?id=in.(1,2)&select=id,state',{
    headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}});
-  if(!r.ok)return null;
+  if(!r.ok)return{ok:false,main:null,backup:null};
   const rows=await r.json();
-  return rows&&rows[0]&&rows[0].state?rows[0].state:null;
- }catch(e){return null;}
+  let main=null,backup=null;
+  (rows||[]).forEach(row=>{if(row.id===1)main=row.state;else if(row.id===2)backup=row.state;});
+  return{ok:true,main,backup};
+ }catch(e){return{ok:false,main:null,backup:null};}
+}
+/* Ana durum bozuk/fakir, yedek zenginse yedekten dönülür. */
+async function dbLoadResult(){
+ const res=await dbFetchRows();
+ if(!res.ok)return{ok:false,state:null};
+ const best=betterState(res.main,res.backup);
+ return{ok:true,state:best,fromBackup:!!best&&best===res.backup&&best!==res.main};
+}
+async function dbLoad(){const r=await dbLoadResult();return r.ok?r.state:null;}
+async function dbUpsert(id,st){
+ const r=await fetch(SB_URL+'/rest/v1/ada_world',{
+  method:'POST',
+  headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',
+   Prefer:'resolution=merge-duplicates'},
+  body:JSON.stringify({id,state:st,updated_at:new Date().toISOString()})});
+ return r.ok;
 }
 function dbSave(){
- if(mode!=='world'||!isHost||!state)return;
+ if(mode!=='world'||!isHost||!state||isCpuState(state))return;
  clearTimeout(saveTimer);
- saveTimer=setTimeout(async()=>{
-  try{await fetch(SB_URL+'/rest/v1/ada_world',{
-   method:'POST',
-   headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',
-    Prefer:'resolution=merge-duplicates'},
-   body:JSON.stringify({id:1,state,updated_at:new Date().toISOString()})});}catch(e){}
- },2000);
+ saveTimer=setTimeout(()=>{dbSaveNow();},2000);
 }
-function localSave(){try{localStorage.setItem('ada-world-v3',JSON.stringify(state));}catch(e){}}
+async function dbSaveNow(){
+ if(mode!=='world'||!isHost||!state||isCpuState(state))return;
+ if(dbSaveInFlight){dbSaveQueued=true;return;}
+ dbSaveInFlight=true;
+ try{
+  const candidate=state;
+  /* Yazmadan önce DB'deki güncel durumu kontrol et: boş/eski/farklı dünya
+     dolu kaydı ezemez. Ezme girişimi olursa DB durumu benimsenir. */
+  const res=await dbFetchRows();
+  if(res.ok){
+   const current=betterState(res.main,res.backup);
+   if(current&&current!==candidate){
+    const verdict=canOverwriteState(candidate,current);
+    if(!verdict.ok){
+     console.warn('DB kaydı engellendi:',verdict.reason);
+     mergePlayers(current,candidate);
+     state=normalizeState(current);gotState=true;
+     broadcastState();localSave();render();
+     return;
+    }
+    mergePlayers(candidate,current); /* oyuncu kaybı olmasın */
+   }
+  }
+  const ok=await dbUpsert(1,candidate);
+  /* Periyodik yedek (en fazla dakikada bir) id=2 satırına. */
+  if(ok&&Date.now()-lastBackupAt>60000){
+   lastBackupAt=Date.now();
+   try{await dbUpsert(2,JSON.parse(JSON.stringify(candidate)));}catch(e){}
+  }
+ }catch(e){/* ağ hatası: sonraki hamle/tick tekrar dener, durum ezilmez */}
+ finally{
+  dbSaveInFlight=false;
+  if(dbSaveQueued){dbSaveQueued=false;dbSave();}
+ }
+}
+function localSave(){if(mode!=='world'||!state||isCpuState(state))return;try{localStorage.setItem('ada-world-v3',JSON.stringify(state));}catch(e){}}
 function localLoad(){
  try{return JSON.parse(localStorage.getItem('ada-world-v3')||localStorage.getItem('ada-world')||'null');}
  catch(e){return null;}
@@ -925,10 +1045,13 @@ function localLoad(){
 /* ---- ortak dünya ---- */
 async function joinWorld(){
  if(!(await loadMap()))return;
- if(channel){try{await channel.untrack();await channel.unsubscribe();}catch(e){}channel=null;state=null;gotState=false;}
- readProfileFromForm();mode='world';gotState=false;joinedAt=Date.now();sel=null;showGame();
+ if(channel){try{await channel.untrack();await channel.unsubscribe();}catch(e){}channel=null;}
+ /* Önceki CPU/yerel durum ortak dünyaya taşınmaz. */
+ state=null;gotState=false;isHost=false;members=[];
+ readProfileFromForm();mode='world';joinedAt=Date.now();sel=null;showGame();
  $('banner').innerHTML=icon('globe','')+' Dünyaya bağlanılıyor...';refreshIcons();
- const dbState=await dbLoad();
+ const dbRes=await dbLoadResult();
+ const dbState=dbRes.ok?dbRes.state:null;
  const sb=window.supabase.createClient(SB_URL,SB_KEY);
  channel=sb.channel('ada-dunya',{config:{presence:{key:myId},broadcast:{self:false}}});
  channel.on('presence',{event:'sync'},()=>{
@@ -937,36 +1060,65 @@ async function joinWorld(){
   if(members.some(m=>(m.ver||0)>CLIENT_VERSION))showUpdateWarning();
   const wasHost=isHost;isHost=electHost(members)===myId;
   if(isHost&&!wasHost){
-   if(gotState||members.length<=1)becomeHost(dbState);
+   if(gotState||members.length<=1)becomeHost();
    else{
     /* Eski hosttan güncel durumu bekle; gelmezse veritabanından devral. */
     clearTimeout(takeoverTimer);
-    takeoverTimer=setTimeout(()=>{if(isHost&&!gotState)becomeHost(dbState);},1800);
+    takeoverTimer=setTimeout(()=>{if(isHost&&!gotState)becomeHost();},1800);
    }
   }
   if(state&&isHost){Object.values(state.players).forEach(p=>p.online=members.some(m=>m.id===p.id));}
   render();
  });
- channel.on('broadcast',{event:'msg'},({payload})=>onMsg(payload,dbState));
+ channel.on('broadcast',{event:'msg'},({payload})=>onMsg(payload));
  await channel.subscribe(async st=>{
   if(st==='SUBSCRIBED'){
    await channel.track({name:myProfile.name,joinedAt,ver:CLIENT_VERSION});
    send({k:'req',from:myId,ver:CLIENT_VERSION,name:myProfile.name,country:myProfile.country,color:myProfile.color,logo:myProfile.logo});
-   stateWaitTimer=setTimeout(()=>{if(!gotState&&electHost(members)===myId)becomeHost(dbState);},2500);
+   stateWaitTimer=setTimeout(()=>{if(!gotState&&electHost(members)===myId)becomeHost();},2500);
   }
  });
  startTick();
 }
-function becomeHost(dbState){
- if(!state)state=normalizeState(dbState||localLoad()||createWorld());
- else state=normalizeState(state);
+let hostRetryTimer=null;
+async function becomeHost(attempt){
+ attempt=attempt||0;
+ if(mode!=='world'||!isHost)return;
+ if(!state||!gotState){
+  /* Host devrinde önce DB'den en güncel durum (ana+yedek) alınır. */
+  const res=await dbLoadResult();
+  if(mode!=='world'||!isHost)return;
+  if(res.ok&&res.state){
+   const incoming=normalizeState(res.state);
+   if(!state||canOverwriteState(incoming,state).ok||stateRichness(incoming).score>=stateRichness(state).score){
+    if(state)mergePlayers(incoming,state);
+    state=incoming;
+   }
+  }else if(!res.ok&&!state){
+   /* DB okunamadı: yeni/boş dünya başlatılmaz, beklenip tekrar denenir. */
+   const local=localLoad();
+   if(local&&stateRichness(local).players>0&&!isCpuState(local)){
+    state=normalizeState(local);
+   }else{
+    $('banner').innerHTML=icon('globe','')+' Dünya yüklenemedi, tekrar deneniyor...';refreshIcons();
+    clearTimeout(hostRetryTimer);
+    hostRetryTimer=setTimeout(()=>{if(isHost&&mode==='world')becomeHost(attempt+1);},3000);
+    return;
+   }
+  }
+  if(!state){
+   /* DB başarıyla okundu ve gerçekten boş: ilk dünya kurulabilir. */
+   const local=localLoad();
+   state=normalizeState(local&&!isCpuState(local)&&stateRichness(local).players>0?local:createWorld());
+  }
+ }else state=normalizeState(state);
  gotState=true;state.clientVer=CLIENT_VERSION;
  ensurePlayer(state,myId,myProfile.name,myProfile.country,myProfile.color,myProfile.logo);
  tickWorld(state);broadcastState();localSave();dbSave();render();
 }
 function send(m){if(channel)channel.send({type:'broadcast',event:'msg',payload:m});}
-function broadcastState(){if(state){state.rev=(state.rev||0)+1;state.clientVer=CLIENT_VERSION;}send({k:'state',from:myId,ver:CLIENT_VERSION,state});}
-function onMsg(m,dbState){
+function broadcastState(){if(mode!=='world'||!state||isCpuState(state))return;state.rev=(state.rev||0)+1;state.clientVer=CLIENT_VERSION;send({k:'state',from:myId,ver:CLIENT_VERSION,state});}
+function onMsg(m){
  if(!m||m.from===myId)return;
  if(m.k==='req'&&isHost&&state){ensurePlayer(state,m.from,m.name,m.country,m.color,m.logo);broadcastState();}
  else if(m.k==='state'&&m.state){
@@ -976,9 +1128,13 @@ function onMsg(m,dbState){
   /* Eski sürüm hostun yayını, güncel durumu ezmesin. İlk durum yine de alınır
      (dünya kaybolmasın); sonra yeni sürüm host devralıp kendi yayınını yapar. */
   if(gotState&&incomingVer<CLIENT_VERSION)return;
+  if(isCpuState(m.state))return; /* CPU durumu ortak dünyayı ezemez */
+  if(state&&gotState&&!canOverwriteState(m.state,state).ok)return; /* boş/eski yayın ezemez */
   if(!gotState||electHost(members)===m.from||incomingRev>=myRev){
-   state=normalizeState(m.state);gotState=true;clearTimeout(stateWaitTimer);clearTimeout(takeoverTimer);
-   if(isHost&&incomingVer<CLIENT_VERSION)becomeHost(dbState); /* yeni sürüm devralır */
+   const incoming=normalizeState(m.state);
+   if(state)mergePlayers(incoming,state); /* oyuncu silinmez */
+   state=incoming;gotState=true;clearTimeout(stateWaitTimer);clearTimeout(takeoverTimer);
+   if(isHost&&incomingVer<CLIENT_VERSION)becomeHost(); /* yeni sürüm devralır */
    else render();
   }
  }
@@ -1012,8 +1168,10 @@ function doAction(act){
 /* ---- CPU modu ---- */
 async function startCpu(){
  if(!(await loadMap()))return;
+ if(channel){try{await channel.untrack();await channel.unsubscribe();}catch(e){}channel=null;}
+ members=[];clearTimeout(saveTimer);clearTimeout(hostRetryTimer);
  readProfileFromForm();mode='cpu';diff=parseInt($('diff').value,10)||0;
- state=createWorld();gotState=true;isHost=true;sel=null;
+ state=createWorld();state.ephemeral=true;state.origin='cpu';gotState=true;isHost=true;sel=null;
  ensurePlayer(state,myId,myProfile.name,myProfile.country,myProfile.color,myProfile.logo);
  const cpus=[['cpu1','Robotistan','#f44336'],['cpu2','Demir Krallığı','#9c27b0']];
  cpus.slice(0,diff===0?1:2).forEach(c=>{ensurePlayer(state,c[0],c[1],c[1],c[2],null);cpuAct(state,c[0],diff);});
@@ -1392,7 +1550,7 @@ function init(){
  $('leaveBtn').onclick=async()=>{
   clearInterval(tickTimer);
   if(channel){try{await channel.untrack();await channel.unsubscribe();}catch(e){}channel=null;}
-  mode=null;state=null;sel=null;showMenu();
+  mode=null;state=null;sel=null;isHost=false;gotState=false;members=[];clearTimeout(saveTimer);clearTimeout(hostRetryTimer);showMenu();
  };
  $('treatyModal').onclick=e=>{if(e.target===$('treatyModal'))closeTreatyModal();};
  $('settingsBtn').onclick=()=>{
@@ -1402,7 +1560,7 @@ function init(){
  loadMap();
 }
 if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('joinBtn'))init();
-const ADA={STATE_VERSION,CLIENT_VERSION,KNOWN_ACTIONS,isKnownAction,UPDATE_MSG,MAP_URL,createWorld,normalizeState,applyAction,tickWorld,cpuAct,electHost,ensurePlayer,
+const ADA={STATE_VERSION,CLIENT_VERSION,KNOWN_ACTIONS,isKnownAction,UPDATE_MSG,MAP_URL,createWorld,normalizeState,applyAction,tickWorld,cpuAct,electHost,ensurePlayer,stateRichness,isCpuState,worldIdOf,canOverwriteState,mergePlayers,betterState,missingPlayers,
  hasCapital,capitalOf,ownedRegions,totalTroops,defenseOf,landTotal,regionIncome,reachInfo,seaRoute,
  setRegionData,meta,regionName,TANK_OIL,NAVY_GOLD,NAVY_OIL,BUILDINGS,PALETTE,TREATY_TYPES,TREATY_DURS,treatyBetween,noAttackTreaty,isAlly,hasTrade,expireTreaties,
  get regions(){return REGION_LIST;}};
