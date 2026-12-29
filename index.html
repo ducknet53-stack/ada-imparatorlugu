@@ -101,9 +101,31 @@ input[type=number]{width:100%;padding:11px;border-radius:12px;border:1px solid #
 .moveQuick{display:flex;gap:6px;margin:6px 0}
 .moveQuick button{flex:1;padding:9px;border-radius:10px;border:1px solid #fff3;background:#ffffff1c;color:#fff;font-weight:800}
 input[type=range]{width:100%;accent-color:#ffb300}
+
+/* ---- kapanış hata ekranı ---- */
+#closed{position:fixed;inset:0;z-index:9999;background:#0a0a0f;color:#e8e8e8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#closed .code{font-size:min(34vw,220px);font-weight:800;line-height:1;letter-spacing:.02em}
+#closed .err{font-size:min(10vw,44px);font-weight:600;opacity:.85;margin-top:10px}
+body.site-closed>*:not(#closed):not(script){display:none!important}
+body.site-closed{background:#0a0a0f}
 </style>
 </head>
 <body>
+<div id="closed" role="alert"><div class="code">503</div><div class="err">Error</div></div>
+<script>
+(function(){
+ var ac=null;
+ try{ac=new URLSearchParams(window.location.search).get('ac');}catch(e){}
+ window.SITE_CLOSED=(ac!=='1');
+ if(window.SITE_CLOSED){
+  document.body.classList.add('site-closed');
+  document.title='503 Error';
+ }else{
+  var el=document.getElementById('closed');
+  if(el)el.style.display='none';
+ }
+})();
+</script>
 <div class="wrap">
   <div id="menu">
     <h1><i data-lucide="globe" class="ic"></i> ADA İMPARATORLUĞU</h1>
@@ -1559,7 +1581,7 @@ function init(){
  };
  loadMap();
 }
-if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('joinBtn'))init();
+if(typeof document!=='undefined'&&document.getElementById&&document.getElementById('joinBtn')&&(typeof window==='undefined'||!window.SITE_CLOSED))init();
 const ADA={STATE_VERSION,CLIENT_VERSION,KNOWN_ACTIONS,isKnownAction,UPDATE_MSG,MAP_URL,createWorld,normalizeState,applyAction,tickWorld,cpuAct,electHost,ensurePlayer,stateRichness,isCpuState,worldIdOf,canOverwriteState,mergePlayers,betterState,missingPlayers,
  hasCapital,capitalOf,ownedRegions,totalTroops,defenseOf,landTotal,regionIncome,reachInfo,seaRoute,
  setRegionData,meta,regionName,TANK_OIL,NAVY_GOLD,NAVY_OIL,BUILDINGS,PALETTE,TREATY_TYPES,TREATY_DURS,treatyBetween,noAttackTreaty,isAlly,hasTrade,expireTreaties,
